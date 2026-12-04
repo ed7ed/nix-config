@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  exec ghostty --class="org.wm.${1##*/}" -e "$@"
+}
+
+main "$@"

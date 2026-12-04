@@ -1,0 +1,178 @@
+diff --git a/src/persist/restore.rs b/src/persist/restore.rs
+index e79a0f3..cb5ba58 100644
+--- a/src/persist/restore.rs
++++ b/src/persist/restore.rs
+@@ -433,6 +433,7 @@ fn restore_workspace(
+             next_public_pane_number,
+             next_public_tab_number,
+             active_tab: snap.active_tab.min(tabs.len().saturating_sub(1)),
++            tab_focus_history: Vec::new(),
+             tabs,
+             #[cfg(test)]
+             test_runtimes: HashMap::new(),
+diff --git a/src/workspace.rs b/src/workspace.rs
+index 8944b88..ac012cd 100644
+--- a/src/workspace.rs
++++ b/src/workspace.rs
+@@ -202,6 +202,7 @@ pub struct Workspace {
+     pub(crate) next_public_tab_number: usize,
+     pub tabs: Vec<Tab>,
+     pub active_tab: usize,
++    pub(crate) tab_focus_history: Vec<usize>,
+     #[cfg(test)]
+     pub(crate) test_runtimes: HashMap<PaneId, TerminalRuntime>,
+ }
+@@ -233,6 +234,23 @@ impl Workspace {
+         }
+     }
+ 
++    fn remove_tab_and_adjust_focus(&mut self, removed_idx: usize) -> Tab {
++        let was_active = removed_idx == self.active_tab;
++        let removed_tab = self.tabs.remove(removed_idx);
++        self.tab_focus_history
++            .retain(|&number| number != removed_tab.number);
++        if was_active {
++            while let Some(prev_number) = self.tab_focus_history.pop() {
++                if let Some(idx) = self.tabs.iter().position(|tab| tab.number == prev_number) {
++                    self.active_tab = idx;
++                    return removed_tab;
++                }
++            }
++        }
++        self.adjust_active_tab_after_removal(removed_idx);
++        removed_tab
++    }
++
+     pub(crate) fn from_existing_pane(
+         label: Option<String>,
+         tab_label: Option<String>,
+@@ -267,6 +285,7 @@ impl Workspace {
+             next_public_tab_number: 2,
+             tabs: vec![tab],
+             active_tab: 0,
++            tab_focus_history: Vec::new(),
+             #[cfg(test)]
+             test_runtimes: HashMap::new(),
+         }
+@@ -419,6 +438,7 @@ impl Workspace {
+                 next_public_tab_number: 2,
+                 tabs: vec![tab],
+                 active_tab: 0,
++                tab_focus_history: Vec::new(),
+                 #[cfg(test)]
+                 test_runtimes: HashMap::new(),
+             },
+@@ -450,8 +470,18 @@ impl Workspace {
+ 
+     pub fn switch_tab(&mut self, idx: usize) {
+         if idx < self.tabs.len() {
++            if idx != self.active_tab {
++                if let Some(prev_number) = self.tabs.get(self.active_tab).map(|tab| tab.number) {
++                    self.tab_focus_history
++                        .retain(|&number| number != prev_number);
++                    self.tab_focus_history.push(prev_number);
++                }
++            }
+             self.active_tab = idx;
+             if let Some(tab) = self.tabs.get_mut(idx) {
++                let target_number = tab.number;
++                self.tab_focus_history
++                    .retain(|&number| number != target_number);
+                 for pane in tab.panes.values_mut() {
+                     pane.seen = true;
+                 }
+@@ -576,15 +606,10 @@ impl Workspace {
+         if self.tabs.len() <= 1 || idx >= self.tabs.len() {
+             return false;
+         }
+-        let tab = self.tabs.remove(idx);
++        let tab = self.remove_tab_and_adjust_focus(idx);
+         for pane_id in tab.panes.keys() {
+             self.unregister_pane(*pane_id);
+         }
+-        if self.active_tab >= self.tabs.len() {
+-            self.active_tab = self.tabs.len() - 1;
+-        } else if idx <= self.active_tab && self.active_tab > 0 {
+-            self.active_tab -= 1;
+-        }
+         true
+     }
+ 
+@@ -876,13 +901,8 @@ impl Workspace {
+             if tab_count <= 1 {
+                 return true;
+             }
+-            self.tabs.remove(tab_idx);
++            self.remove_tab_and_adjust_focus(tab_idx);
+             self.unregister_pane(pane_id);
+-            if self.active_tab >= self.tabs.len() {
+-                self.active_tab = self.tabs.len() - 1;
+-            } else if tab_idx <= self.active_tab && self.active_tab > 0 {
+-                self.active_tab -= 1;
+-            }
+             return false;
+         }
+ 
+@@ -896,9 +916,8 @@ impl Workspace {
+         let tab_idx = self.find_tab_index_for_pane(pane_id)?;
+         let pane_count = self.tabs[tab_idx].layout.pane_count();
+         if pane_count <= 1 {
+-            let mut tab = self.tabs.remove(tab_idx);
++            let mut tab = self.remove_tab_and_adjust_focus(tab_idx);
+             let moved = tab.take_pane_for_move(pane_id)?;
+-            self.adjust_active_tab_after_removal(tab_idx);
+             return Some(TakenPane {
+                 moved,
+                 removed_tab_idx: Some(tab_idx),
+@@ -1119,13 +1138,8 @@ impl Workspace {
+             if tab_count <= 1 {
+                 return true;
+             }
+-            self.tabs.remove(tab_idx);
++            self.remove_tab_and_adjust_focus(tab_idx);
+             self.unregister_pane(pane_id);
+-            if self.active_tab >= self.tabs.len() {
+-                self.active_tab = self.tabs.len() - 1;
+-            } else if tab_idx <= self.active_tab && self.active_tab > 0 {
+-                self.active_tab -= 1;
+-            }
+             return false;
+         }
+ 
+@@ -1208,6 +1222,7 @@ impl Workspace {
+             next_public_tab_number: 2,
+             tabs: vec![tab],
+             active_tab: 0,
++            tab_focus_history: Vec::new(),
+             test_runtimes: HashMap::new(),
+         }
+     }
+@@ -1669,4 +1684,28 @@ mod tests {
+         assert_eq!(ws.tabs[ws.active_tab].root_pane, active_root);
+         ws.assert_invariants_for_test();
+     }
++
++    #[test]
++    fn closing_active_tab_restores_most_recent_tab_focus() {
++        let mut ws = Workspace::test_new("test");
++        let second = ws.test_add_tab(Some("second"));
++        let third = ws.test_add_tab(Some("third"));
++        let lazygit = ws.test_add_tab(Some("lazygit"));
++
++        // Switch from tab 0 directly to lazygit at the end, leaving tab 2 untouched.
++        ws.switch_tab(lazygit);
++        let lazygit_root = ws.tabs[lazygit].root_pane;
++        assert!(!ws.remove_pane(lazygit_root));
++        assert_eq!(ws.active_tab, 0);
++
++        // Also test jumping from tab 2 (after an earlier tab) and closing via close_tab.
++        let fourth = ws.test_add_tab(Some("fourth"));
++        ws.switch_tab(third);
++        ws.switch_tab(second);
++        assert!(ws.close_tab(second));
++        assert_eq!(ws.tabs[ws.active_tab].custom_name.as_deref(), Some("third"));
++        assert_eq!(ws.tabs.len(), 3);
++        let _ = fourth;
++        ws.assert_invariants_for_test();
++    }
+ }

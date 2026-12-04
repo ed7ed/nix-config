@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly CONFIG_PATH="$1"
+readonly ACTION="$2"
+readonly SCALE="${3:-auto}"
+
+handle_close() {
+  local -r lock_on_close="${1:-false}"
+
+  if wm-hw-external-monitors; then
+    echo "monitor=eDP-1,disable" >"$CONFIG_PATH"
+    hyprctl keyword monitor "eDP-1, disable" 2>/dev/null || true
+  elif [[ "$lock_on_close" == "true" ]]; then
+    if systemctl --user is-active --quiet hypridle.service && loginctl lock-session 2>/dev/null; then
+      return 0
+    fi
+    exec wm-system-lock
+  fi
+}
+
+handle_open() {
+  echo "monitor=eDP-1,preferred,auto,$SCALE" >"$CONFIG_PATH"
+  hyprctl keyword monitor "eDP-1, preferred, auto, $SCALE" 2>/dev/null || true
+}
+
+case "$ACTION" in
+close) handle_close true ;;
+open) handle_open ;;
+init)
+  mkdir -p "$(dirname "$CONFIG_PATH")"
+  if grep -q closed /proc/acpi/button/lid/*/state 2>/dev/null; then
+    handle_close false
+  else
+    handle_open
+  fi
+  ;;
+esac

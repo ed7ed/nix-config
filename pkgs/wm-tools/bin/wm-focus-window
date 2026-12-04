@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+address=$(
+  hyprctl clients -j | jq -r --arg pattern "$1" '
+    sort_by(if .focusHistoryID < 0 then 999999 else .focusHistoryID end) |
+    first(.[] | select((.initialClass // "") | test($pattern; "i"))).address // empty
+  '
+)
+
+[[ -n "$address" ]] || exit 1
+exec hyprctl dispatch focuswindow "address:$address" >/dev/null

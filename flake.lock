@@ -1,0 +1,107 @@
+{
+  "nodes": {
+    "home-manager": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1791569574,
+        "narHash": "sha256-5sViLmjhTCtBTvhjSXXvd5LDrAFMydFFKZQisjE8Vds=",
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "rev": "6b88c12cc6d234de4888f5d21076fb11199d0844",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "type": "github"
+      }
+    },
+    "nixos-plymouth-theme": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796159785,
+        "narHash": "sha256-S/tkuZrcn32tZIqhUzOJHkb7/iPViJoyxQ+Q4U/HY7A=",
+        "owner": "ed7ed",
+        "repo": "nixos-plymouth-theme",
+        "rev": "b96f01eca6c25c6cc4eeee06dfc25a8726a6f471",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ed7ed",
+        "ref": "main",
+        "repo": "nixos-plymouth-theme",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1791456040,
+        "narHash": "sha256-H83yz/do+hjOO0uujHyH8RgtIQP2v7Mw+cLwcZK/xKc=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "e7439b6b14ad3cc35d05608ebca9bce01a25f5f8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "obscure": {
+      "locked": {
+        "lastModified": 1796383884,
+        "narHash": "sha256-ENPhN+LVGKZig6Y58z2OWgoW4nKkv+DgOblT3LfIxjs=",
+        "ref": "refs/heads/main",
+        "rev": "c2a7b94b58059d7bce78508d2ffaf139fc193be6",
+        "revCount": 8,
+        "type": "git",
+        "url": "ssh://git@github.com/ed7ed/obscure.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/ed7ed/obscure.git"
+      }
+    },
+    "root": {
+      "inputs": {
+        "home-manager": "home-manager",
+        "nixos-plymouth-theme": "nixos-plymouth-theme",
+        "nixpkgs": "nixpkgs",
+        "obscure": "obscure",
+        "sops-nix": "sops-nix"
+      }
+    },
+    "sops-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1791103873,
+        "narHash": "sha256-nFxM+pKoZ8LJAEnUXARyCaOAloWgaW9kZQOSjWzKcTE=",
+        "owner": "Mic92",
+        "repo": "sops-nix",
+        "rev": "dcd241ba97088c22569d1573286e1b9daad340c0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "sops-nix",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

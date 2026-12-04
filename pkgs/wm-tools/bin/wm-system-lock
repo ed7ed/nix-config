@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if pgrep -u "$(id -u)" -x hyprlock >/dev/null 2>&1; then
+  exit 0
+fi
+
+# Set keyboard layout to default (first layout)
+hyprctl switchxkblayout all 0 >/dev/null 2>&1 || true
+
+# Avoid running screensaver when locked
+wm-screensaver --close || true
+
+exec hyprlock

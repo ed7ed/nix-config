@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  local weather place temperature wind
+  weather="$(curl -fsS --max-time 4 "https://wttr.in?format=%l|%t|%w" 2>/dev/null | tr -d '\n' || true)"
+
+  if [[ -z "$weather" ]]; then
+    echo "Weather unavailable"
+    exit 1
+  fi
+
+  IFS='|' read -r place temperature wind <<<"$weather"
+  place="${place%%,*}"
+  place="${place^}"
+  temperature="${temperature#+}"
+
+  printf '%s    %s  ·  Temp %s  ·  Wind %s\n' \
+    "$(weather-icon 2>/dev/null || true)" "$place" "$temperature" "$wind"
+}
+
+main "$@"

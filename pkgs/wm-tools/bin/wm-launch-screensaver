@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if wm-screensaver --is-running; then
+  exit 0
+fi
+
+walker -q || true
+
+focused=$(wm-monitor-focused)
+terminal=$(xdg-terminal-exec --print-id)
+
+readarray -t monitors < <(hyprctl monitors -j | jq -r '.[].name')
+for monitor in "${monitors[@]}"; do
+  hyprctl dispatch focusmonitor "$monitor"
+
+  case "$terminal" in
+  *Alacritty*)
+    hyprctl dispatch exec -- alacritty --class=org.wm.screensaver -e wm-screensaver
+    ;;
+  *ghostty*)
+    hyprctl dispatch exec -- ghostty --class=org.wm.screensaver --font-size=18 -e wm-screensaver
+    ;;
+  *)
+    notify-send -u low "✋  Screensaver only runs in Alacritty or Ghostty"
+    ;;
+  esac
+done
+
+hyprctl dispatch focusmonitor "$focused"

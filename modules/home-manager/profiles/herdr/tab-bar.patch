@@ -1,0 +1,150 @@
+diff --git a/src/client/shell/config.rs b/src/client/shell/config.rs
+index 1111111..2222222 100644
+--- a/src/client/shell/config.rs
++++ b/src/client/shell/config.rs
+@@ -403,14 +403,22 @@ impl ClientShellConfig {
+                 ),
+             ),
+-            TabBarPositionConfig::Bottom => (
+-                Rect::new(
+-                    main.x,
+-                    rows.saturating_sub(tab_height),
+-                    main.width,
+-                    tab_height,
+-                ),
+-                Rect::new(main.x, 0, main.width, rows.saturating_sub(tab_height)),
+-            ),
++            TabBarPositionConfig::Bottom => {
++                let gap = u16::from(show_tab_bar && rows > 2);
++                (
++                    Rect::new(
++                        main.x,
++                        rows.saturating_sub(tab_height),
++                        main.width,
++                        tab_height,
++                    ),
++                    Rect::new(
++                        main.x,
++                        0,
++                        main.width,
++                        rows.saturating_sub(tab_height + gap),
++                    ),
++                )
++            }
+         };
+ 
+         ClientShellLayout {
+diff --git a/src/client/shell/state.rs b/src/client/shell/state.rs
+index 1111111..2222222 100644
+--- a/src/client/shell/state.rs
++++ b/src/client/shell/state.rs
+@@ -1,6 +1,6 @@
+ use super::*;
+ 
+-pub(super) const MIN_TAB_WIDTH: u16 = 8;
++pub(super) const MIN_TAB_WIDTH: u16 = 3;
+ pub(super) const NEW_TAB_WIDTH: u16 = 3;
+ pub(super) const WORKSPACE_HEADER_ROWS: u16 = 2;
+ const ENDPOINT_ERROR_TIMEOUT_SECS: u64 = 5;
+diff --git a/src/client/shell/tabs.rs b/src/client/shell/tabs.rs
+index 1111111..2222222 100644
+--- a/src/client/shell/tabs.rs
++++ b/src/client/shell/tabs.rs
+@@ -23,9 +23,10 @@ pub(crate) fn render_tab_bar(
+         .collect::<Vec<_>>();
+     let desired_widths = tabs
+         .iter()
+-        .map(|tab| {
+-            let label = tab_label(tab);
+-            display_width(&label).saturating_add(4).max(MIN_TAB_WIDTH)
++        .enumerate()
++        .map(|(index, tab)| {
++            let label = tab_label(tab, index);
++            display_width(&label).saturating_add(2).max(MIN_TAB_WIDTH)
+         })
+         .collect::<Vec<_>>();
+     let content = tab_bar_content_area(snapshot, area);
+@@ -35,7 +36,6 @@ pub(crate) fn render_tab_bar(
+         .iter()
+         .copied()
+         .fold(0_u16, u16::saturating_add)
+-        .saturating_add(tabs.len().saturating_sub(1).min(u16::MAX as usize) as u16)
+         .saturating_add(new_tab_width);
+     let overflow =
+         desired_total > content.width && (!mouse_chrome || content.width >= MIN_TAB_STRIP_WIDTH);
+@@ -92,7 +92,7 @@ pub(crate) fn render_tab_bar(
+     let mut first_visible = None;
+     let mut last_visible = None;
+     for (index, tab) in tabs.iter().enumerate().skip(*tab_scroll) {
+-        let name = tab_label(tab);
++        let name = tab_label(tab, index);
+         let desired = desired_widths[index];
+         let remaining = tab_right.saturating_sub(x);
+         let width = desired.min(remaining);
+@@ -101,15 +101,13 @@ pub(crate) fn render_tab_bar(
+         }
+         let rect = Rect::new(x, area.y, width, 1);
+         let style = if tab.focused {
+-            let base = Style::default()
+-                .fg(panel_contrast_fg(palette))
+-                .bg(palette.accent);
+-            if tab.custom_label {
++            let base = Style::default().fg(palette.text).bg(palette.panel_bg);
++            if tab.custom_label && !is_default_tab_label(tab) {
+                 base.add_modifier(Modifier::BOLD)
+             } else {
+                 base
+             }
+-        } else if tab.custom_label {
++        } else if tab.custom_label && !is_default_tab_label(tab) {
+             Style::default().fg(palette.overlay1).bg(palette.surface0)
+         } else {
+             Style::default().fg(palette.overlay0).bg(palette.surface0)
+@@ -126,7 +124,7 @@ pub(crate) fn render_tab_bar(
+         hits.tabs.push((rect, tab.tab_id.clone()));
+         first_visible.get_or_insert(index);
+         last_visible = Some(index);
+-        x = x.saturating_add(width + 1);
++        x = x.saturating_add(width);
+         if width < desired {
+             break;
+         }
+@@ -337,7 +335,7 @@ fn centered_tab_scroll(focused: usize, widths: &[u16], available: u16) -> usize
+             .enumerate()
+             .skip(start)
+             .take(focused.saturating_sub(start))
+-            .fold(0u16, |width, (_, tab)| width.saturating_add(tab + 1));
++            .fold(0u16, |width, (_, tab)| width.saturating_add(tab));
+         if before >= available {
+             continue;
+         }
+@@ -361,7 +359,7 @@ fn max_tab_scroll(widths: &[u16], available: u16) -> usize {
+     // Keep the longest fully visible suffix, not merely a sliver of the last tab.
+     // An oversized last tab must still be reachable at the start of the strip.
+     for width in preceding.iter().rev() {
+-        let required = used + 1 + u32::from(*width);
++        let required = used + u32::from(*width);
+         if required > u32::from(available) {
+             break;
+         }
+@@ -371,8 +369,18 @@ fn max_tab_scroll(widths: &[u16], available: u16) -> usize {
+     start
+ }
+ 
+-fn tab_label(tab: &ClientShellTab) -> String {
+-    if tab.zoomed {
++fn is_default_tab_label(tab: &ClientShellTab) -> bool {
++    !tab.custom_label || tab.label == "󰄯" || tab.label.chars().all(|c| c.is_ascii_digit())
++}
++
++fn tab_label(tab: &ClientShellTab, index: usize) -> String {
++    if is_default_tab_label(tab) {
++        if tab.focused {
++            "󰄯".to_owned()
++        } else {
++            (index + 1).to_string()
++        }
++    } else if tab.zoomed {
+         format!("{} Z", tab.label)
+     } else {
+         tab.label.clone()

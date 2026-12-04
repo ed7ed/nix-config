@@ -1,0 +1,7 @@
+disabled = []
+ignore = [
+  "nixos/honeycub/hardware-configuration.nix",
+  "nixos/spookybug/hardware-configuration.nix",
+  "nixos/woobark/hardware-configuration.nix",
+  "nixos/configuration.nix"
+]

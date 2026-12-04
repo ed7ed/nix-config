@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+output_keybindings() {
+  local keymap bindings
+  keymap="$(xkbcli compile-keymap)"
+
+  bindings="$(
+    hyprctl -j binds | jq -r '
+      .[] |
+      ([ (if (.modmask / 64 | floor) % 2 == 1 then "SUPER" else empty end),
+         (if (.modmask / 1  | floor) % 2 == 1 then "SHIFT" else empty end),
+         (if (.modmask / 4  | floor) % 2 == 1 then "CTRL"  else empty end),
+         (if (.modmask / 8  | floor) % 2 == 1 then "ALT"   else empty end) ] | join(" ")) as $mods |
+      (if (.key // "") != "" then .key
+       elif .keycode != 0 then "code:\(.keycode)"
+       else "" end
+       | if . == "mouse:272" then "LEFT MOUSE BUTTON"
+         elif . == "mouse:273" then "RIGHT MOUSE BUTTON"
+         elif . == "mouse:274" then "MIDDLE MOUSE BUTTON"
+         else . end) as $key |
+      (if $mods != "" and $key != "" then "\($mods) + \($key)" else "\($mods)\($key)" end) as $combo |
+      ((.description // "") |
+        if . != "" then .
+        else
+          ([.dispatcher, .arg] | map(. // "") | join(",")
+            | gsub("uwsm(-app| app) -- "; "")
+            | sub(",$"; "")
+            | gsub("(^|,)\\s*exec\\s*,?"; "")
+            | gsub("^\\s+|\\s+$"; "")
+            | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+            | gsub("\""; "&quot;") | gsub("\u0027"; "&apos;"))
+        end) as $action |
+      select($action != "") |
+      "\($combo)\t\($action)"
+    '
+  )"
+
+  awk -F'\t' '
+    NR == FNR {
+      if (/xkb_keycodes/) { sec = "codes"; next }
+      if (/xkb_symbols/)  { sec = "syms";  next }
+      if (sec == "codes" && match($0, /<([A-Za-z0-9_]+)>\s*=\s*([0-9]+)\s*;/, m)) code_by_name[m[1]] = m[2]
+      if (sec == "syms"  && match($0, /key\s*<([A-Za-z0-9_]+)>\s*\{\s*\[\s*([^, \]]+)/, m)) sym_by_name[m[1]] = m[2]
+      next
+    }
+    FNR == 1 {
+      for (k in code_by_name) {
+        c = code_by_name[k]; s = sym_by_name[k]
+        if (c != "" && s != "" && s != "NoSymbol") keycode_sym[c] = s
+      }
+    }
+    {
+      combo = $1
+      if (combo == "SUPER SHIFT + code:201") combo = "COPILOT KEY"
+      else if (match(combo, /code:([0-9]+)/, m)) sub("code:" m[1], keycode_sym[m[1]], combo)
+      printf "%-35s → %s\n", combo, $2
+    }
+  ' <(printf '%s\n' "$keymap") <(printf '%s\n' "$bindings") | sort -u
+}
+
+main() {
+  if [[ "${1:-}" == "--print" || "${1:-}" == "-p" ]]; then
+    output_keybindings
+  else
+    local monitor_height
+    monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
+    output_keybindings |
+      walker --dmenu -p 'Keybindings' --width 800 --height "$((monitor_height * 40 / 100))"
+  fi
+}
+
+main "$@"

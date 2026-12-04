@@ -1,0 +1,130 @@
+onboarding = false
+
+# @include theme.toml
+
+[terminal]
+new_cwd = "follow"
+kitty_graphics = true
+
+[update]
+version_check = false
+manifest_check = true
+
+[session]
+resume_agents_on_restore = false
+
+[ui]
+prompt_new_tab_name = false
+sidebar_collapsed_mode = "hidden"
+tab_bar_position = "bottom"
+pane_outer_borders = false
+pane_gaps = false
+pane_scrollbars = false
+show_agent_labels_on_pane_borders = true
+window_title = "herdr"
+
+[[ui.tab_bar_right]]
+type = "zoom"
+
+[[ui.tab_bar_right]]
+type = "hostname"
+
+[ui.toast]
+delivery = "system"
+
+[ui.sound]
+enabled = false
+
+[keys]
+# Match tmux.conf prefix (C-z) and navigation/split/tab/workspace ergonomics.
+prefix = "ctrl+z"
+
+# Pane focus (tmux C-M-Arrows + prefix-free ctrl+alt+hjkl + prefix+Arrows).
+focus_pane_left = ["ctrl+alt+left", "ctrl+alt+h", "prefix+left"]
+focus_pane_down = ["ctrl+alt+down", "ctrl+alt+j", "prefix+down"]
+focus_pane_up = ["ctrl+alt+up", "ctrl+alt+k", "prefix+up"]
+focus_pane_right = ["ctrl+alt+right", "ctrl+alt+l", "prefix+right"]
+
+# Pane resize (exact match to tmux C-M-S-Arrows).
+resize_pane_left = "ctrl+shift+alt+left"
+resize_pane_down = "ctrl+shift+alt+down"
+resize_pane_up = "ctrl+shift+alt+up"
+resize_pane_right = "ctrl+shift+alt+right"
+resize_mode = "prefix+alt+r"
+
+# Pane splits & lifecycle (matches tmux h/v/%/x/d; C-z z toggles sidebar).
+split_vertical = ["prefix+v", "prefix+%"]
+split_horizontal = ["prefix+h", "prefix+minus"]
+close_pane = ["prefix+x", "prefix+d"]
+toggle_sidebar = ["prefix+z", "prefix+b"]
+zoom = ["prefix+shift+z", "prefix+f"]
+rename_pane = "prefix+alt+p"
+
+# Tabs (matches tmux windows: c/r/k, M-1..9, M-h/l/Left/Right, M-S-Left/Right).
+new_tab = "prefix+c"
+rename_tab = ["prefix+r", "prefix+shift+t"]
+close_tab = ["prefix+k", "prefix+shift+x"]
+switch_tab = ["prefix+1..9", "alt+1..9"]
+previous_tab = ["prefix+p", "alt+left", "alt+h"]
+next_tab = ["prefix+n", "alt+right", "alt+l"]
+move_tab_previous = "alt+shift+left"
+move_tab_next = "alt+shift+right"
+
+# Workspaces (matches tmux sessions: C/R/K/P/N, M-Up/Down).
+new_workspace = "prefix+shift+c"
+rename_workspace = ["prefix+shift+r", "prefix+shift+w"]
+close_workspace = ["prefix+shift+k", "prefix+shift+d"]
+previous_workspace = ["prefix+shift+p", "alt+up"]
+next_workspace = ["prefix+shift+n", "alt+down"]
+
+# Agent navigation.
+previous_agent = "alt+shift+up"
+next_agent = "alt+shift+down"
+
+# Scrollback in nvim (matches tmux bind y), reload config, detach.
+edit_scrollback = ["prefix+y", "prefix+e"]
+reload_config = "prefix+ctrl+r"
+detach = "prefix+q"
+
+# Custom commands matching tmux.conf (C-hjkl editor-aware focus, lazygit tab toggle on j, lf tab on l) + agy pane on a.
+[[keys.command]]
+key = "ctrl+h"
+type = "shell"
+command = "herdr-pane-nav left ctrl+h"
+description = "focus left pane or send C-h to editor"
+
+[[keys.command]]
+key = "ctrl+j"
+type = "shell"
+command = "herdr-pane-nav down ctrl+j"
+description = "focus down pane or send C-j to editor"
+
+[[keys.command]]
+key = "ctrl+k"
+type = "shell"
+command = "herdr-pane-nav up ctrl+k"
+description = "focus up pane or send C-k to editor"
+
+[[keys.command]]
+key = "ctrl+l"
+type = "shell"
+command = "herdr-pane-nav right ctrl+l"
+description = "focus right pane or send C-l to editor"
+
+[[keys.command]]
+key = "prefix+a"
+type = "pane"
+command = "agy"
+description = "launch agy agent"
+
+[[keys.command]]
+key = "prefix+j"
+type = "shell"
+command = "herdr-toggle-pane toggle lazygit"
+description = "toggle lazygit tab"
+
+[[keys.command]]
+key = "prefix+l"
+type = "shell"
+command = "herdr-toggle-pane open-or-send lf ctrl+z l"
+description = "open lf tab or forward C-z l to editor"

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  if (($# == 0)); then
+    echo "Usage: wm-launch-or-focus <window-pattern> [launch-command ...]" >&2
+    return 1
+  fi
+
+  local -r window_pattern="$1"
+  local window_address
+  local -a cmd_args
+
+  window_address="$(
+    hyprctl clients -j | jq -r --arg p "$window_pattern" '
+      .[] | select(((.class // "") | test("\\b" + $p + "\\b"; "i")) or ((.title // "") | test("\\b" + $p + "\\b"; "i"))) | .address
+    ' | head -n1
+  )"
+
+  if [[ -n "$window_address" ]]; then
+    hyprctl dispatch focuswindow "address:$window_address"
+  elif (($# == 1)); then
+    exec setsid uwsm-app -- "$window_pattern"
+  elif (($# == 2)); then
+    read -r -a cmd_args <<<"$2"
+    exec setsid "${cmd_args[@]}"
+  else
+    shift
+    exec setsid "$@"
+  fi
+}
+
+main "$@"

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+direction="${1:-forward}"
+
+if (($(hyprctl activewindow -j | jq '.grouped | length') > 1)); then
+  if [[ "$direction" == "forward" ]]; then
+    exec hyprctl dispatch changegroupactive f
+  else
+    exec hyprctl dispatch changegroupactive b
+  fi
+elif [[ "$direction" == "forward" ]]; then
+  exec hyprctl dispatch cyclenext
+else
+  exec hyprctl dispatch cycleprev
+fi

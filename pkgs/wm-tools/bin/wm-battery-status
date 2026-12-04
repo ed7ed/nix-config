@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  local battery_dev
+  battery_dev="$(upower -e | grep -m1 BAT || true)"
+  if [[ -z "$battery_dev" ]]; then
+    echo "No battery detected"
+    return 0
+  fi
+
+  upower -i "$battery_dev" | awk '
+    /percentage:/ { pct = int($2) }
+    /energy-full:/ { cap = int($2) }
+    /state:/ { state = $2 }
+    /energy-rate:/ {
+      rate = sprintf("%.1f", $2)
+      sub(/\.0$/, "", rate)
+    }
+    /time to (empty|full):/ {
+      if ($5 ~ /^minute/) {
+        rem = sprintf("%dm", int($4))
+      } else {
+        h = int($4); m = int(($4 - h) * 60)
+        rem = (m > 0) ? sprintf("%dh %dm", h, m) : sprintf("%dh", h)
+      }
+    }
+    END {
+      if (state == "charging") {
+        printf "Battery %d%%  ·  %s to full  ·   %sW / %dWh\n", pct, rem, rate, cap
+      } else {
+        printf "Battery %d%%  ·  %s left  ·   %sW / %dWh\n", pct, rem, rate, cap
+      }
+    }
+  '
+}
+
+main "$@"

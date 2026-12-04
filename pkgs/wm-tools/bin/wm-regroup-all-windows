@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ws=$(hyprctl activeworkspace -j | jq -r '.id')
+readarray -t addresses < <(hyprctl clients -j | jq -r --argjson ws "$ws" '.[] | select(.workspace.id == $ws) | .address')
+
+if ((${#addresses[@]} <= 1)); then
+  exit 0
+fi
+
+for addr in "${addresses[@]}"; do
+  hyprctl dispatch moveoutofgroup "address:$addr"
+done
+
+hyprctl dispatch focuswindow "address:${addresses[0]}"
+hyprctl dispatch togglegroup "address:${addresses[0]}"
+
+# Bruteforcing the focused window.
+for addr in "${addresses[@]:1}"; do
+  hyprctl dispatch focuswindow "address:$addr"
+  hyprctl dispatch moveintogroup l
+  hyprctl dispatch moveintogroup r
+  hyprctl dispatch moveintogroup d
+  hyprctl dispatch moveintogroup u
+done

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly CLIPBOARD_TTL=45
+
+main() {
+  local -a walker_args lines fields
+  local content selected_index last_secret="" item current
+
+  read -r -a walker_args <<<"$1"
+  content="$(gpg --batch --no-tty -q -d "$2" | awk '/^[[:alpha:]]/ && NF > 1 {print $0}')"
+  [[ -n "$content" ]] || return 0
+
+  selected_index="$(awk '{print "🔒 " $1 " " $2}' <<<"$content" | walker --dmenu -i "${walker_args[@]}" || true)"
+  [[ "$selected_index" =~ ^[0-9]+$ ]] || return 0
+
+  readarray -t lines <<<"$content"
+  read -r -a fields <<<"${lines[$selected_index]}"
+
+  # Copy the identifier/email normally so clipboard history retains it.
+  printf '%s' "${fields[1]}" | wl-copy
+
+  for item in "${fields[@]:2}"; do
+    sleep 0.1 # wait for wl-clipboard sync
+    printf '%s' "$item" | wl-copy --sensitive
+    last_secret="$item"
+  done
+
+  if [[ -n "$last_secret" ]]; then
+    (
+      sleep "$CLIPBOARD_TTL"
+      current="$(wl-paste --no-newline 2>/dev/null || true)"
+      if [[ "$current" == "$last_secret" ]]; then
+        wl-copy --clear 2>/dev/null || true
+      fi
+    ) </dev/null >/dev/null 2>&1 &
+  fi
+}
+
+main "$@"

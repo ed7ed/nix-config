@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ $# -ne 0 && ! ($# -eq 1 && $1 == "--incognito") ]] && wm-focus-window wm-browser || true
+
+exec systemd-run --user --quiet --collect --unit="wm-browser-$(date +%s%N)" \
+  -- "$(command -v uwsm-app)" -- "$(command -v chromium)" \
+  --user-data-dir="$HOME/.config/chromium-wm-browser" \
+  --class=wm-browser "$@"

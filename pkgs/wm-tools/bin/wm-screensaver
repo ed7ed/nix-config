@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+set -euo pipefail
+shopt -s nullglob
+
+readonly RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/wm-screensaver"
+readonly PID_FILE="$RUNTIME_DIR/$$.pid"
+
+tte_pid=""
+exiting=0
+
+is_screensaver_pid() {
+  local -r pid="$1"
+  [[ -r "/proc/$pid/cmdline" ]] || return 1
+  tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null |
+    grep -qE '(^|/)\.?wm-screensaver(-wrapped)?$'
+}
+
+live_screensaver_pids() {
+  local pid_file pid
+  [[ -d "$RUNTIME_DIR" ]] || return 0
+  for pid_file in "$RUNTIME_DIR"/*.pid; do
+    pid="${pid_file##*/}"
+    pid="${pid%.pid}"
+    if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && is_screensaver_pid "$pid"; then
+      printf '%s\t%s\n' "$pid" "$pid_file"
+    else
+      rm -f -- "$pid_file"
+    fi
+  done
+}
+
+close_screensavers() {
+  local addr pid pid_file
+
+  while IFS= read -r addr; do
+    [[ -n "$addr" ]] || continue
+    hyprctl dispatch closewindow "address:$addr" >/dev/null 2>&1 || true
+  done < <(hyprctl clients -j 2>/dev/null | jq -r '.[] | select(.class == "org.wm.screensaver") | .address' 2>/dev/null || true)
+
+  while IFS=$'\t' read -r pid pid_file; do
+    [[ "$pid" == "$$" ]] && continue
+    kill "$pid" 2>/dev/null || true
+    rm -f -- "$pid_file"
+  done < <(live_screensaver_pids)
+}
+
+is_running() {
+  if hyprctl clients -j 2>/dev/null | jq -e 'any(.[]; .class == "org.wm.screensaver")' >/dev/null 2>&1; then
+    return 0
+  fi
+
+  [[ -n "$(live_screensaver_pids)" ]]
+}
+
+screensaver_in_focus() {
+  hyprctl activewindow -j | jq -e '.class == "org.wm.screensaver"' >/dev/null 2>&1
+}
+
+exit_screensaver() {
+  if ((exiting)); then
+    exit 0
+  fi
+  exiting=1
+  trap - EXIT SIGINT SIGTERM SIGHUP SIGQUIT
+
+  rm -f -- "$PID_FILE"
+  hyprctl keyword cursor:invisible false &>/dev/null || true
+  if [[ -n "$tte_pid" ]]; then
+    kill "$tte_pid" 2>/dev/null || true
+  fi
+  close_screensavers
+  exit 0
+}
+
+run_screensaver() {
+  mkdir -p "$RUNTIME_DIR"
+  printf '%s\n' "$$" >"$PID_FILE"
+
+  # Exit the screensaver on signals and input from keyboard and mouse
+  trap exit_screensaver EXIT SIGINT SIGTERM SIGHUP SIGQUIT
+
+  printf '\033]11;rgb:00/00/00\007' # set background color to black
+
+  hyprctl keyword cursor:invisible true &>/dev/null || true
+
+  while true; do
+    tte -i "@logo@" \
+      --frame-rate 120 --canvas-width 0 --canvas-height 0 --reuse-canvas --anchor-canvas c --anchor-text c \
+      --no-eol --no-restore-cursor --random-effect &
+    tte_pid=$!
+
+    while kill -0 "$tte_pid" 2>/dev/null; do
+      if read -n1 -r -t 1 || ! screensaver_in_focus; then
+        exit_screensaver
+      fi
+    done
+  done
+}
+
+case "${1:-}" in
+"") run_screensaver ;;
+--close) close_screensavers ;;
+--is-running) is_running ;;
+*)
+  echo "Usage: ${0##*/} [--close|--is-running]" >&2
+  exit 2
+  ;;
+esac

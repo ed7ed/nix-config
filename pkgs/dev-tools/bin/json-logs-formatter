@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! command -v jq &>/dev/null; then
+  echo "Error: jq is required but not installed." >&2
+  exit 1
+fi
+
+readonly INPUT="${1:-/dev/stdin}"
+
+sed 's/^\[[^]]*\] //' "$INPUT" | jq -R -r '
+  fromjson? |
+  select(type == "object" and .message != null) |
+  select(.message | test("reconcile|error"; "i")) |
+  "[\(.severity | ascii_upcase | sub("WARNING"; "WARN"))] \(.time[11:23]): \(.message)"
+'

@@ -1,0 +1,26 @@
+gui:
+  showIcons: true
+  theme:
+    activeBorderColor:
+      - blue
+    inactiveBorderColor:
+      - blue
+      - dim
+    selectedLineFgColor:
+      - default
+      - bold
+    selectedLineBgColor:
+      - black
+      - bold
+os:
+  edit: "$EDITOR {{filename}}"
+  editAtLine: "$EDITOR +{{line}} {{filename}}"
+  editAtLineAndWait: "$EDITOR +{{line}} {{filename}}"
+  openDirInEditor: "$EDITOR {{dir}}"
+quitOnTopLevelReturn: true
+keybinding:
+  universal:
+    quit: <c-c>
+    quit-alt1: <c-c>
+    return: <c-c>
+

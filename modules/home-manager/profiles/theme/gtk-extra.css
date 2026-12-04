@@ -1,0 +1,9 @@
+window,
+window.csd,
+window.background,
+decoration,
+decoration:backdrop,
+.titlebar {
+  border-radius: 0;
+  box-shadow: none;
+}

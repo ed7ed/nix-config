@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Attempts to unblock the wifi service first in case it should be been blocked.
+rfkill unblock wifi
+exec wm-launch-or-focus-tui impala

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  exec wm-launch-or-focus "org.wm.${1##*/}" wm-launch-tui "$@"
+}
+
+main "$@"

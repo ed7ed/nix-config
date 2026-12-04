@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if systemctl --user is-active --quiet waybar.service; then
+  exec systemctl --user stop waybar.service
+else
+  exec systemctl --user start waybar.service
+fi
