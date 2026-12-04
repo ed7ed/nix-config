@@ -16,6 +16,8 @@ No issues so far.
 
 # Keyring
 
+> Outdated. The step below is performed automatically by home manager.
+
 With full disk encryption (LUKS) plus autologin, Home Manager automatically initializes unencrypted `~/.local/share/keyrings/Default_keyring.keyring` and `~/.local/share/keyrings/login.keyring` (replacing encrypted ones if present, while `pam_gnome_keyring` is disabled so PAM logins/screen unlocks never create an encrypted `login.keyring`). Maintaining an unencrypted `login.keyring` ensures tools like `agy` (`go-keyring`) that explicitly query the `login` collection before `default` never trigger a keyring password prompt. Note that this stores keyring credentials unencrypted inside the LUKS-encrypted filesystem.
 
 If you ever need to reset the keyring manually:
@@ -47,6 +49,22 @@ lock-after=false
 EOF
 ```
 
+
+
+# Root-only security boundary
+
+Security parts of the configuration rely on [sops-nix](github:Mic92/sops-nix).
+By adding it under the root, we achieve several things:
+
+- Make the settings user-independent.
+- Prevent users accidentally update or remove the key.
+
+On a fresh system installation, run:
+
+```bash
+sudo install -d -m 0700 -o root -g root /var/lib/sops-nix
+sudo install -m 0600 -o root -g root ~/.config/sops/age/keys.txt /var/lib/sops-nix/key.txt
+```
 
 
 # Update system notes
