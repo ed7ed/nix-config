@@ -8,7 +8,6 @@
 
 let
   cfg = config.profiles.login;
-  theme = config.ui.theme;
   plymouthTheme = inputs.nixos-plymouth-theme.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
   # Set session type and desktop before pam_systemd registers the session with
