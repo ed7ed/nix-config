@@ -7,8 +7,8 @@
 
 let
   cfg = config.profiles.waybar;
+  colors = config.theme.colors;
   monoFont = config.profiles.fonts.mono;
-  theme = config.ui.theme;
 
   weatherIcon = pkgs.writeShellApplication {
     name = "weather-icon";
@@ -305,8 +305,8 @@ in
     xdg.configFile."waybar/theme.css".text =
       #css
       ''
-        @define-color foreground #${theme.foreground};
-        @define-color background #${theme.background};
+        @define-color foreground #${colors.foreground};
+        @define-color background #${colors.background};
 
         * {
           font-family: '${monoFont.name}';

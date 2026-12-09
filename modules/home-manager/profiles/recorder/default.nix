@@ -7,8 +7,8 @@
 
 let
   cfg = config.profiles.recorder;
+  colors = config.theme.colors;
   monoFont = config.profiles.fonts.mono;
-  theme = config.ui.theme;
 
   themeQml = pkgs.writeText "Theme.qml" ''
     pragma Singleton
@@ -17,11 +17,11 @@ let
 
     QtObject {
         readonly property string fontFamily: ${builtins.toJSON monoFont.name}
-        readonly property color background: "#eb${theme.background}"
-        readonly property color foreground: "#${theme.foreground}"
-        readonly property color muted: "#a6${theme.foreground}"
-        readonly property color recording: "#${theme.color1}"
-        readonly property color saved: "#${theme.color2}"
+        readonly property color background: "#eb${colors.background}"
+        readonly property color foreground: "#${colors.foreground}"
+        readonly property color muted: "#a6${colors.foreground}"
+        readonly property color recording: "#${colors.color1}"
+        readonly property color saved: "#${colors.color2}"
     }
   '';
 

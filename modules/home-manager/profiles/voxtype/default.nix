@@ -7,13 +7,13 @@
 
 let
   cfg = config.profiles.voxtype;
+  colors = config.theme.colors;
   monoFont = config.profiles.fonts.mono;
-  theme = config.ui.theme;
   toml = pkgs.formats.toml { };
   voxtypePackage = pkgs.voxtype;
 
-  bgRgb = lib.hexToRgb theme.background;
-  fgRgb = lib.hexToRgb theme.foreground;
+  bgRgb = lib.hexToRgb colors.background;
+  fgRgb = lib.hexToRgb colors.foreground;
 
   # Nixpkgs' voxtype does not install the quickshell qml tree, so copy it from
   # upstream source and match the configured monospace nerd font.
@@ -34,17 +34,17 @@ let
     palette = "package";
 
     colors = {
-      accent = "#${theme.accent}";
+      accent = "#${colors.accent}";
       background = "rgba(${bgRgb}, 0.90)";
       surface = "rgba(${bgRgb}, 0.90)";
-      foreground = "#${theme.foreground}";
+      foreground = "#${colors.foreground}";
       muted = "rgba(${fgRgb}, 0.65)";
-      success = "#${theme.color2}";
-      warning = "#${theme.color3}";
-      error = "#${theme.color1}";
-      recording = "#${theme.color1}";
-      streaming = "#${theme.accent}";
-      transcribing = "#${theme.color3}";
+      success = "#${colors.color2}";
+      warning = "#${colors.color3}";
+      error = "#${colors.color1}";
+      recording = "#${colors.color1}";
+      streaming = "#${colors.accent}";
+      transcribing = "#${colors.color3}";
       idle = "rgba(${fgRgb}, 0.75)";
     };
   };

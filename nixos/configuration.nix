@@ -10,7 +10,7 @@
 }:
 
 let
-  theme = config.ui.theme;
+  colors = config.theme.colors;
   hostPath = ./${hostName};
   hostImports = map (name: hostPath + "/${name}") (
     builtins.filter (lib.hasSuffix ".nix") (builtins.attrNames (builtins.readDir hostPath))
@@ -282,7 +282,7 @@ in
   environment.etc = {
     "chromium/policies/managed/color.json" = {
       text = ''
-        {"BrowserThemeColor": "#${theme.background}", "BrowserColorScheme": "device"}
+        {"BrowserThemeColor": "#${colors.background}", "BrowserColorScheme": "device"}
       '';
     };
   };

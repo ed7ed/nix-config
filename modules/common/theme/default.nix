@@ -1,6 +1,5 @@
 {
   colorTheme ? "tokyo-night",
-  config,
   lib,
   pkgs,
   ...
@@ -9,28 +8,27 @@
 let
   themes = {
     catppuccin-latte = {
-      backgroundImg = ./backgrounds/1-color-fade.webp;
-      backgroundImgBlur = ./backgrounds/1-color-fade.webp;
+      wallpaper = ./backgrounds/1-color-fade.webp;
       colorScheme = "light";
 
-      neovimTheme =
+      neovim =
         #lua
         ''
           vim.o.background = "light"
           vim.cmd("colorscheme catppuccin-latte")
         '';
 
-      gtkTheme = {
+      gtk = {
         name = "Adwaita";
         package = pkgs.gnome-themes-extra;
       };
 
-      iconTheme = {
+      icons = {
         name = "Yaru-blue";
         package = pkgs.yaru-theme;
       };
 
-      theme = {
+      colors = {
         accent = "1e66f5";
         cursor = "dc8a78";
 
@@ -60,28 +58,27 @@ let
     };
 
     tokyo-night = {
-      backgroundImg = ./backgrounds/1-winding-road.webp;
-      backgroundImgBlur = ./backgrounds/1-winding-road.webp;
+      wallpaper = ./backgrounds/1-winding-road.webp;
       colorScheme = "dark";
 
-      neovimTheme =
+      neovim =
         #lua
         ''
           vim.o.background = "dark"
           vim.cmd("colorscheme tokyonight-night")
         '';
 
-      gtkTheme = {
+      gtk = {
         name = "Adwaita-dark";
         package = pkgs.gnome-themes-extra;
       };
 
-      iconTheme = {
+      icons = {
         name = "Yaru-magenta";
         package = pkgs.yaru-theme;
       };
 
-      theme = {
+      colors = {
         accent = "7aa2f7";
         cursor = "c0caf5";
 
@@ -113,26 +110,9 @@ let
 in
 
 {
-  options.ui = {
-    scale = lib.mkOption {
-      description = "Global ui scale factor shared across hyprland, greetd, and plymouth.";
-      type = lib.types.number;
-      default = 1.0;
-    };
-
-    gdkScale = lib.mkOption {
-      description = "Integer gdk scale factor for gtk and xwayland applications.";
-      type = lib.types.ints.positive;
-      default = if config.ui.scale > 1.25 then 2 else 1;
-    };
-
-    backgroundImg = lib.mkOption {
-      description = "Current ui wallpaper path.";
-      type = lib.types.path;
-    };
-
-    backgroundImgBlur = lib.mkOption {
-      description = "Current ui blurred wallpaper path.";
+  options.theme = {
+    wallpaper = lib.mkOption {
+      description = "Wallpaper image path for the active theme.";
       type = lib.types.path;
     };
 
@@ -144,28 +124,28 @@ in
       ];
     };
 
-    neovimTheme = lib.mkOption {
+    neovim = lib.mkOption {
       description = "Lua snippet configuring neovim colorscheme.";
       type = lib.types.lines;
     };
 
-    gtkTheme = lib.mkOption {
+    gtk = lib.mkOption {
       description = "GTK theme configuration.";
       type = lib.types.attrsOf lib.types.anything;
     };
 
-    iconTheme = lib.mkOption {
+    icons = lib.mkOption {
       description = "Icon theme configuration.";
       type = lib.types.attrsOf lib.types.anything;
     };
 
-    theme = lib.mkOption {
-      description = "Current ui color palette.";
+    colors = lib.mkOption {
+      description = "Hex color palette for the active theme.";
       type = lib.types.attrsOf lib.types.str;
     };
   };
 
   config = {
-    ui = themes.${colorTheme} or themes.tokyo-night;
+    theme = themes.${colorTheme} or themes.tokyo-night;
   };
 }

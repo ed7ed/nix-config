@@ -42,7 +42,7 @@ let
   };
 
   greeter = pkgs.greetd-nixos.override {
-    scale = config.ui.scale;
+    scale = config.host.scale;
     sessionCommand = lib.getExe greeterSession;
     inherit (cfg) compositorCommand logo;
   };

@@ -6,8 +6,8 @@
 
 let
   cfg = config.profiles.walker;
+  colors = config.theme.colors;
   monoFont = config.profiles.fonts.mono;
-  theme = config.ui.theme;
 in
 
 {
@@ -129,12 +129,12 @@ in
     xdg.configFile."walker/themes/nixos/theme.css".text =
       #css
       ''
-        @define-color selected-text #${theme.accent};
-        @define-color text #${theme.foreground};
-        @define-color base #${theme.background};
-        @define-color border #${theme.foreground};
-        @define-color foreground #${theme.foreground};
-        @define-color background #${theme.background};
+        @define-color selected-text #${colors.accent};
+        @define-color text #${colors.foreground};
+        @define-color base #${colors.background};
+        @define-color border #${colors.foreground};
+        @define-color foreground #${colors.foreground};
+        @define-color background #${colors.background};
 
         * {
           all: unset;

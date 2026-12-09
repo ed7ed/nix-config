@@ -7,8 +7,8 @@
 
 let
   cfg = config.profiles.theme;
-  uiCfg = config.ui;
-  isDark = uiCfg.colorScheme == "dark";
+  inherit (config) theme;
+  isDark = theme.colorScheme == "dark";
 in
 
 {
@@ -60,18 +60,18 @@ in
       in
       {
         enable = true;
-        theme = uiCfg.gtkTheme;
+        theme = theme.gtk;
 
         gtk3 = {
           enable = true;
-          inherit (uiCfg) iconTheme;
-          theme = uiCfg.gtkTheme;
+          iconTheme = theme.icons;
+          theme = theme.gtk;
           inherit extraCss; # disable border for floating apps.
         };
 
         gtk4 = {
           enable = true;
-          inherit (uiCfg) iconTheme;
+          iconTheme = theme.icons;
           theme = null;
           inherit extraCss;
         };

@@ -6,7 +6,7 @@
 
 let
   cfg = config.profiles.btop;
-  theme = config.ui.theme;
+  colors = config.theme.colors;
 in
 
 {
@@ -105,8 +105,8 @@ in
       };
       themes = {
         current = builtins.replaceStrings (map (k: "@${k}@") (
-          builtins.attrNames theme
-        )) (builtins.attrValues theme) (builtins.readFile ./current.theme);
+          builtins.attrNames colors
+        )) (builtins.attrValues colors) (builtins.readFile ./current.theme);
       };
     };
   };

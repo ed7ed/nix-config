@@ -10,7 +10,11 @@ in
 
 {
   options.profiles.laptop = {
-    enable = lib.mkEnableOption "Enable laptop power and lid switch management";
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = config.host.chassis == "laptop";
+      description = "Whether to enable laptop power and lid switch management.";
+    };
   };
 
   config = lib.mkIf cfg.enable {

@@ -1,8 +1,10 @@
 _:
 
 {
-  profiles.laptop.enable = true;
-  ui.scale = 1.6;
+  host = {
+    chassis = "laptop";
+    scale = 1.6;
+  };
 
   services.keyd = {
     enable = true;

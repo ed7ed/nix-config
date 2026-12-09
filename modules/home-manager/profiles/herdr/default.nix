@@ -7,7 +7,7 @@
 
 let
   cfg = config.profiles.herdr;
-  theme = config.ui.theme;
+  colors = config.theme.colors;
 
   herdrPkg = pkgs.herdr.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
@@ -55,8 +55,8 @@ let
   };
 
   herdrTheme = builtins.replaceStrings (map (k: "@${k}@") (
-    builtins.attrNames theme
-  )) (builtins.attrValues theme) (builtins.readFile ./theme.toml);
+    builtins.attrNames colors
+  )) (builtins.attrValues colors) (builtins.readFile ./theme.toml);
 
   herdrConfig = pkgs.writeText "herdr-config.toml" (
     builtins.replaceStrings [ "# @include theme.toml" ] [ (lib.removeSuffix "\n" herdrTheme) ] (

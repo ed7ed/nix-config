@@ -8,12 +8,16 @@
 let
   cfg = config.profiles.laptop;
   lidMonitorConf = "${config.xdg.configHome}/hypr/lid_monitor.conf";
-  scale = config.ui.scale;
+  scale = config.host.scale;
 in
 
 {
   options.profiles.laptop = {
-    enable = lib.mkEnableOption "Enable laptop lid switch and internal display management";
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = config.host.chassis == "laptop";
+      description = "Whether to enable laptop lid switch and internal display management.";
+    };
   };
 
   config = lib.mkIf cfg.enable {

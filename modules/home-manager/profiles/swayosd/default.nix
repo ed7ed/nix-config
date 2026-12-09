@@ -7,15 +7,15 @@
 
 let
   cfg = config.profiles.swayosd;
+  colors = config.theme.colors;
   monoFont = config.profiles.fonts.mono;
-  theme = config.ui.theme;
 
   themeCss = pkgs.writeText "theme.css" ''
-    @define-color background-color #${theme.background};
-    @define-color border-color #${theme.foreground};
-    @define-color label #${theme.foreground};
-    @define-color image #${theme.foreground};
-    @define-color progress #${theme.accent};
+    @define-color background-color #${colors.background};
+    @define-color border-color #${colors.foreground};
+    @define-color label #${colors.foreground};
+    @define-color image #${colors.foreground};
+    @define-color progress #${colors.accent};
 
     label {
       font-family: '${monoFont.name}';

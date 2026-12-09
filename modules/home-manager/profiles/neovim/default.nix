@@ -40,7 +40,7 @@ in
       };
     };
 
-    xdg.stateFile."nvim/theme.lua".text = config.ui.neovimTheme;
+    xdg.stateFile."nvim/theme.lua".text = config.theme.neovim;
 
     xdg.mimeApps = {
       enable = true;

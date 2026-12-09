@@ -2,7 +2,7 @@
 
 let
   cfg = config.profiles.mako;
-  cfgTheme = config.ui.theme;
+  colors = config.theme.colors;
 in
 
 {
@@ -14,9 +14,9 @@ in
     services.mako = {
       enable = true;
       settings = {
-        text-color = "#${cfgTheme.foreground}";
-        border-color = "#${cfgTheme.accent}";
-        background-color = "#${cfgTheme.background}";
+        text-color = "#${colors.foreground}";
+        border-color = "#${colors.accent}";
+        background-color = "#${colors.background}";
 
         anchor = "top-right";
         group-by = "app-name,summary,body";

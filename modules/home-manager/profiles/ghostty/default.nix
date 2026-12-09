@@ -7,7 +7,7 @@
 
 let
   cfg = config.profiles.ghostty;
-  theme = config.ui.theme;
+  colors = config.theme.colors;
   monoFont = config.profiles.fonts.mono;
 in
 
@@ -25,29 +25,29 @@ in
       enable = true;
 
       settings = {
-        background = "#${theme.background}";
-        foreground = "#${theme.foreground}";
-        "cursor-color" = "#${theme.cursor}";
-        "selection-background" = "#${theme.selection_background}";
-        "selection-foreground" = "#${theme.selection_foreground}";
+        background = "#${colors.background}";
+        foreground = "#${colors.foreground}";
+        "cursor-color" = "#${colors.cursor}";
+        "selection-background" = "#${colors.selection_background}";
+        "selection-foreground" = "#${colors.selection_foreground}";
 
         palette = [
-          "0=#${theme.color0}"
-          "1=#${theme.color1}"
-          "2=#${theme.color2}"
-          "3=#${theme.color3}"
-          "4=#${theme.color4}"
-          "5=#${theme.color5}"
-          "6=#${theme.color6}"
-          "7=#${theme.color7}"
-          "8=#${theme.color8}"
-          "9=#${theme.color9}"
-          "10=#${theme.color10}"
-          "11=#${theme.color11}"
-          "12=#${theme.color12}"
-          "13=#${theme.color13}"
-          "14=#${theme.color14}"
-          "15=#${theme.color15}"
+          "0=#${colors.color0}"
+          "1=#${colors.color1}"
+          "2=#${colors.color2}"
+          "3=#${colors.color3}"
+          "4=#${colors.color4}"
+          "5=#${colors.color5}"
+          "6=#${colors.color6}"
+          "7=#${colors.color7}"
+          "8=#${colors.color8}"
+          "9=#${colors.color9}"
+          "10=#${colors.color10}"
+          "11=#${colors.color11}"
+          "12=#${colors.color12}"
+          "13=#${colors.color13}"
+          "14=#${colors.color14}"
+          "15=#${colors.color15}"
         ];
 
         # Font

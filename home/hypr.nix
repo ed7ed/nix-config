@@ -9,10 +9,10 @@
 }:
 
 let
-  backgroundImg = config.ui.backgroundImg;
+  colors = config.theme.colors;
   monoFont = config.profiles.fonts.mono;
-  scale = config.ui.scale;
-  theme = config.ui.theme;
+  scale = config.host.scale;
+  wallpaper = config.theme.wallpaper;
 
   syncSessionEnv = pkgs.writeShellApplication {
     name = "hypr-sync-session-env";
@@ -136,13 +136,13 @@ in
         ];
 
         env = [
-          "GDK_SCALE,${toString config.ui.gdkScale}"
+          "GDK_SCALE,${toString config.host.gdkScale}"
         ]
         ++ lib.mapAttrsToList (n: v: "${n},${toString v}") config.home.sessionVariables;
 
         monitor = [ ",preferred,auto,${toString scale}" ];
-        general."col.active_border" = "rgb(${theme.accent})";
-        group."col.border_active" = "rgb(${theme.accent})";
+        general."col.active_border" = "rgb(${colors.accent})";
+        group."col.border_active" = "rgb(${colors.accent})";
 
         exec-once = [
           "${lib.getExe syncSessionEnv} ${envNames}"
@@ -199,8 +199,8 @@ in
       background = [
         {
           monitor = "";
-          color = "rgba(${lib.hexToRgb theme.background}, 1.0)";
-          path = "${toString backgroundImg}";
+          color = "rgba(${lib.hexToRgb colors.background}, 1.0)";
+          path = "${toString wallpaper}";
           blur_passes = 3;
         }
       ];
@@ -217,15 +217,15 @@ in
           halign = "center";
           valign = "center";
 
-          inner_color = "rgba(${lib.hexToRgb theme.background}, 0.8)";
-          outer_color = "rgba(${lib.hexToRgb theme.foreground}, 1.0)";
+          inner_color = "rgba(${lib.hexToRgb colors.background}, 0.8)";
+          outer_color = "rgba(${lib.hexToRgb colors.foreground}, 1.0)";
           outline_thickness = 4;
 
           font_family = monoFont.name;
-          font_color = "rgba(${lib.hexToRgb theme.foreground}, 1.0)";
+          font_color = "rgba(${lib.hexToRgb colors.foreground}, 1.0)";
 
           placeholder_text = "Enter Password";
-          check_color = "rgba(${lib.hexToRgb theme.accent}, 1.0)";
+          check_color = "rgba(${lib.hexToRgb colors.accent}, 1.0)";
           fail_text = "<i>$FAIL ($ATTEMPTS)</i>";
 
           rounding = 0;
@@ -290,7 +290,7 @@ in
       After = [ "graphical-session.target" ];
     };
     Service = {
-      ExecStart = "${pkgs.swaybg}/bin/swaybg -i ${backgroundImg} -m fill";
+      ExecStart = "${pkgs.swaybg}/bin/swaybg -i ${wallpaper} -m fill";
       Restart = "always";
     };
     Install = {
