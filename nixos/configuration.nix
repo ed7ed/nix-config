@@ -225,18 +225,6 @@ in
     };
   };
 
-  services.logind.settings.Login = {
-    HandleLidSwitch = "suspend-then-hibernate";
-    HandleLidSwitchExternalPower = "suspend-then-hibernate";
-    HandleLidSwitchDocked = "ignore";
-  };
-
-  systemd.sleep.settings = {
-    Sleep = {
-      HibernateDelaySec = "15min";
-    };
-  };
-
   hardware.graphics = {
     enable = true;
     package = pkgs.mesa;

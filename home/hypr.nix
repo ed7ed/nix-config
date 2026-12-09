@@ -13,7 +13,6 @@ let
   monoFont = config.profiles.fonts.mono;
   scale = config.ui.scale;
   theme = config.ui.theme;
-  lidMonitorConf = "${config.xdg.configHome}/hypr/lid_monitor.conf";
 
   syncSessionEnv = pkgs.writeShellApplication {
     name = "hypr-sync-session-env";
@@ -134,7 +133,6 @@ in
       settings = {
         source = [
           "${config.xdg.configHome}/hypr/static.conf"
-          lidMonitorConf
         ];
 
         env = [
@@ -187,8 +185,6 @@ in
           ", XF86AudioPause, Pause, exec, ${osdclient} --playerctl play-pause"
           ", XF86AudioPlay, Play, exec, ${osdclient} --playerctl play-pause"
           ", XF86AudioPrev, Previous track, exec, ${osdclient} --playerctl previous"
-          ", switch:on:Lid Switch, Disable internal display on lid close, exec, wm-lid-handler \"${lidMonitorConf}\" close"
-          ", switch:off:Lid Switch, Enable internal display on lid open, exec, wm-lid-handler \"${lidMonitorConf}\" open ${toString scale}"
         ];
       };
     };
@@ -301,10 +297,6 @@ in
       WantedBy = [ "graphical-session.target" ];
     };
   };
-
-  home.activation.hyprlandLidState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    $DRY_RUN_CMD ${pkgs.wm-tools}/bin/wm-lid-handler "${lidMonitorConf}" init ${toString scale}
-  '';
 
   home.activation.restartXdgPortals = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     ${activationEnvExports}

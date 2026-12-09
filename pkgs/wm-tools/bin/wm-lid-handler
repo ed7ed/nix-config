@@ -1,27 +1,51 @@
 #!/usr/bin/env bash
 set -euo pipefail
+shopt -s nullglob
 
 readonly CONFIG_PATH="$1"
 readonly ACTION="$2"
 readonly SCALE="${3:-auto}"
 
+internal_monitor() {
+  local status name fallback=""
+  for status in /sys/class/drm/card*-*/status; do
+    name="${status%/status}"
+    name="${name##*/}"
+    name="${name#card[0-9]*-}"
+    case "$name" in
+    eDP-* | LVDS-* | DSI-*)
+      [[ -z "$fallback" ]] && fallback="$name"
+      if [[ "$(<"$status")" == "connected" ]]; then
+        printf '%s\n' "$name"
+        return 0
+      fi
+      ;;
+    esac
+  done
+  printf '%s\n' "${fallback:-eDP-1}"
+}
+
 handle_close() {
-  local -r lock_on_close="${1:-false}"
+  local -r sleep_on_close="${1:-false}"
+  local monitor
+  monitor="$(internal_monitor)"
 
   if wm-hw-external-monitors; then
-    echo "monitor=eDP-1,disable" >"$CONFIG_PATH"
-    hyprctl keyword monitor "eDP-1, disable" 2>/dev/null || true
-  elif [[ "$lock_on_close" == "true" ]]; then
-    if systemctl --user is-active --quiet hypridle.service && loginctl lock-session 2>/dev/null; then
-      return 0
+    echo "monitor=$monitor,disable" >"$CONFIG_PATH"
+    hyprctl keyword monitor "$monitor, disable" 2>/dev/null || true
+  elif [[ "$sleep_on_close" == "true" ]]; then
+    if ! systemctl --user is-active --quiet hypridle.service; then
+      wm-system-lock &
     fi
-    exec wm-system-lock
+    systemctl suspend 2>/dev/null || systemctl suspend -i 2>/dev/null || true
   fi
 }
 
 handle_open() {
-  echo "monitor=eDP-1,preferred,auto,$SCALE" >"$CONFIG_PATH"
-  hyprctl keyword monitor "eDP-1, preferred, auto, $SCALE" 2>/dev/null || true
+  local monitor
+  monitor="$(internal_monitor)"
+  echo "monitor=$monitor,preferred,auto,$SCALE" >"$CONFIG_PATH"
+  hyprctl keyword monitor "$monitor, preferred, auto, $SCALE" 2>/dev/null || true
 }
 
 case "$ACTION" in

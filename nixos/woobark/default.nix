@@ -1,6 +1,7 @@
-{ ... }:
+_:
 
 {
+  profiles.laptop.enable = true;
   ui.scale = 1.6;
 
   services.keyd = {

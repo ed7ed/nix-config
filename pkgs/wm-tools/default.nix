@@ -19,7 +19,7 @@ let
     libxkbcommon
     terminaltexteffects
     upower
-    util-linux # setsid, rfkill
+    util-linux # flock, setsid, rfkill
     uwsm
     wiremix
     xdg-terminal-exec

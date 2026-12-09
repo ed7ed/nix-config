@@ -111,6 +111,7 @@
                   (
                     { osConfig, ... }:
                     {
+                      profiles.laptop.enable = lib.mkDefault osConfig.profiles.laptop.enable;
                       ui.scale = lib.mkDefault osConfig.ui.scale;
                     }
                   )
@@ -140,6 +141,7 @@
           modules =
             hm.modules
             ++ lib.optional (nixosConfig != null) {
+              profiles.laptop.enable = lib.mkDefault nixosConfig.config.profiles.laptop.enable;
               ui.scale = lib.mkDefault nixosConfig.config.ui.scale;
             };
         };

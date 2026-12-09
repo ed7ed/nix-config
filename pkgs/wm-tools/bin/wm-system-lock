@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/wm-system-lock.lock"
+flock -n 9 || exit 0
+
 if pgrep -u "$(id -u)" -x hyprlock >/dev/null 2>&1; then
   exit 0
 fi
 
 # Set keyboard layout to default (first layout)
-hyprctl switchxkblayout all 0 >/dev/null 2>&1 || true
+hyprctl switchxkblayout all 0 >/dev/null 2>&1 9>&- || true
 
 # Avoid running screensaver when locked
-wm-screensaver --close || true
+wm-screensaver --close 9>&- || true
 
 exec hyprlock
