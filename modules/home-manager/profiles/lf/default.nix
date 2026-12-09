@@ -194,6 +194,7 @@ in
         "gi" = "cd ~/Pictures";
         "gl" = "cd ~/Downloads";
         "gm" = "cd ~/Music";
+        "gr" = "cd ~/Music/recordings";
         "gv" = "cd ~/Videos";
         "x" = "$$f";
       };
