@@ -225,14 +225,6 @@ in
     };
   };
 
-  hardware.graphics = {
-    enable = true;
-    package = pkgs.mesa;
-
-    enable32Bit = true;
-    package32 = pkgs.pkgsi686Linux.mesa;
-  };
-
   # Required by home-manager wayland.windowManager.sway.
   security.polkit.enable = true;
   security.polkit.extraConfig = ''

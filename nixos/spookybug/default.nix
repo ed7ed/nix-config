@@ -1,5 +1,28 @@
-_:
+{ config, pkgs, ... }:
 
 {
   host.scale = 1.6;
+
+  nixpkgs.allowedUnfree = [
+    "nvidia-x11"
+    "nvidia-settings"
+  ];
+
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+    extraPackages = with pkgs; [
+      nvidia-vaapi-driver
+    ];
+  };
+
+  services.xserver.videoDrivers = [ "nvidia" ];
+
+  hardware.nvidia = {
+    modesetting.enable = true;
+    powerManagement.enable = true;
+    open = true;
+    nvidiaSettings = true;
+    package = config.boot.kernelPackages.nvidiaPackages.stable;
+  };
 }
