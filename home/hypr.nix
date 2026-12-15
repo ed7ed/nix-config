@@ -98,7 +98,6 @@ in
     fzf-search.enable = true;
     ghostty.enable = true;
     git.enable = true;
-    herdr.enable = true;
     lf.enable = true;
     mako.enable = true;
     mimetypes.enable = true;
