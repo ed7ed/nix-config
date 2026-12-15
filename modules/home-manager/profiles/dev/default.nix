@@ -7,6 +7,7 @@
 
 let
   cfg = config.profiles.dev;
+  agentsMd = ./agents/AGENTS.md;
 in
 
 {
@@ -76,6 +77,7 @@ in
         nixd # nix lsp
         nixfmt # nix formatter
         nodejs # javascript/typescript interpreter
+        opencode
         openssl
         pandoc # convert/generate documents in different formats
         pgformatter # sql formatter
@@ -113,6 +115,10 @@ in
         zk
       ];
 
+      file = {
+        ".gemini/config/AGENTS.md".source = agentsMd;
+      };
+
       sessionPath = [
         "$HOME/go/bin"
       ];
@@ -126,6 +132,9 @@ in
     xdg.configFile = {
       "clang-format/clang-format".source = ./clang-format/clang-format;
       "eslint/eslintrc.json".source = ./eslint/eslintrc.json;
+      "agents/AGENTS.md".source = agentsMd;
+      "opencode/AGENTS.md".source = agentsMd;
+      "opencode/opencode.jsonc".source = ./opencode/opencode.jsonc;
       "prettier/prettier.config.js".source = ./prettier/prettier.config.js;
       "stylua/stylua.toml".source = ./stylua/stylua.toml;
       "yamllint/config.yaml".source = ./yamllint/config.yaml;
