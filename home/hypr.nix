@@ -110,6 +110,7 @@ in
     swayosd.enable = true;
     theme.enable = true;
     tmux.enable = true;
+    tts.enable = true;
     udiskie.enable = true;
     voxtype.enable = true;
     walker.enable = true;
@@ -155,6 +156,7 @@ in
           "SUPER SHIFT, COMMA, Dismiss all notifications, exec, ${pkgs.wm-tools}/bin/wm-toggle-notification-silencing"
           ", PRINT, Screenshot, exec, ${lib.getExe config.profiles.screenshot.package}"
           "ALT SHIFT, SPACE, Toggle recording, exec, ${lib.getExe config.profiles.recorder.package} toggle"
+          "SUPER ALT, SPACE, Toggle speech, exec, ${lib.getExe config.profiles.tts.package}"
           "SUPER, RETURN, Terminal, exec, ${term}"
           "SUPER ALT, RETURN, Tmux, exec, ${term} -e sh -c \"${tmux} has-session -t default 2>/dev/null || (${tmux} new-session -d -s work \\; new-session -d -s 'work too'); exec ${tmux} new-session -A -s default\""
           "SUPER CTRL, M, System Monitor, exec, ${pkgs.wm-tools}/bin/wm-launch-about"
