@@ -1,6 +1,7 @@
 {
   config,
   hostName,
+  inputs,
   lib,
   outputs,
   pkgs,
@@ -37,6 +38,7 @@ in
     overlays = [
       outputs.overlays.additions
       outputs.overlays.modifications
+      inputs.obscure.overlays.default
     ];
   };
 
