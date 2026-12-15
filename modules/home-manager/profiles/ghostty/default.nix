@@ -56,13 +56,14 @@ in
         "font-size" = 9;
 
         # Window
-        "window-theme" = "ghostty";
+        "bell-features" = "no-attention";
+        "confirm-close-surface" = false;
+        "gtk-toolbar-style" = "flat";
+        "resize-overlay" = "never";
+        "scrollbar" = "never";
         "window-padding-x" = 10;
         "window-padding-y" = 10;
-        "scrollbar" = "never";
-        "confirm-close-surface" = false;
-        "resize-overlay" = "never";
-        "gtk-toolbar-style" = "flat";
+        "window-theme" = "ghostty";
 
         # Cursor styling
         "cursor-style" = "block";

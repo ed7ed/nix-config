@@ -8,6 +8,12 @@
 let
   cfg = config.profiles.dev;
   agentsMd = ./agents/AGENTS.md;
+  agyWrapped = pkgs.writeShellApplication {
+    name = "agy";
+    text = ''
+      exec ${lib.getExe pkgs.agy} --settings ${./agy/settings.json} "$@"
+    '';
+  };
 in
 
 {
@@ -28,7 +34,7 @@ in
     home = {
       packages = with pkgs; [
         age
-        agy
+        agyWrapped
         bash-language-server
         beam29.elixir
         beam29.elixir-ls
@@ -135,6 +141,7 @@ in
       "agents/AGENTS.md".source = agentsMd;
       "opencode/AGENTS.md".source = agentsMd;
       "opencode/opencode.jsonc".source = ./opencode/opencode.jsonc;
+      "opencode/plugins/notify.js".source = ./opencode/plugins/notify.js;
       "prettier/prettier.config.js".source = ./prettier/prettier.config.js;
       "stylua/stylua.toml".source = ./stylua/stylua.toml;
       "yamllint/config.yaml".source = ./yamllint/config.yaml;

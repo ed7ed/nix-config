@@ -8,6 +8,17 @@
 let
   cfg = config.profiles.tmux;
 
+  tmuxBellNotify = pkgs.writeShellApplication {
+    name = "tmux-bell-notify";
+
+    runtimeInputs = [
+      pkgs.libnotify
+      pkgs.tmux
+    ];
+
+    text = builtins.readFile ./tmux-bell-notify.sh;
+  };
+
   tmuxTogglePane = pkgs.writeShellApplication {
     name = "tmux-toggle-pane";
 
@@ -34,6 +45,7 @@ in
     };
 
     home.packages = with pkgs; [
+      tmuxBellNotify
       tmuxTogglePane
       lf
     ];
