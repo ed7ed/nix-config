@@ -1,7 +1,10 @@
 { config, pkgs, ... }:
 
 {
-  host.scale = 1.6;
+  host = {
+    gpu = "nvidia";
+    scale = 1.6;
+  };
 
   nixpkgs.allowedUnfree = [
     "nvidia-x11"

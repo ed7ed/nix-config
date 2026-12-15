@@ -15,6 +15,18 @@
       default = "desktop";
     };
 
+    gpu = lib.mkOption {
+      description = "Preferred gpu vendor for hardware-accelerated workloads.";
+      type = lib.types.nullOr (
+        lib.types.enum [
+          "amd"
+          "intel"
+          "nvidia"
+        ]
+      );
+      default = null;
+    };
+
     scale = lib.mkOption {
       description = "Display scale factor shared across hyprland, greetd, and toolkits.";
       type = lib.types.number;

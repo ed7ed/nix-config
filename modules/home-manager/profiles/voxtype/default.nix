@@ -10,13 +10,22 @@ let
   colors = config.theme.colors;
   monoFont = config.profiles.fonts.mono;
   toml = pkgs.formats.toml { };
-  voxtypePackage = pkgs.voxtype;
+  voxtypePackage = if cfg.vulkanSupport then pkgs.voxtype-vulkan else pkgs.voxtype;
+  vulkanDriverGlobs = {
+    amd = "*radeon*,*amd*";
+    intel = "*intel*";
+    nvidia = "nvidia*";
+  };
+  vulkanEnv = lib.optionalAttrs (cfg.vulkanSupport && cfg.vulkanDevice != null) {
+    VOXTYPE_VULKAN_DEVICE = cfg.vulkanDevice;
+  };
+  vulkanServiceEnv = lib.optionalAttrs (cfg.vulkanSupport && cfg.vulkanDevice != null) {
+    VK_LOADER_DRIVERS_SELECT = vulkanDriverGlobs.${cfg.vulkanDevice};
+  };
 
   bgRgb = lib.hexToRgb colors.background;
   fgRgb = lib.hexToRgb colors.foreground;
 
-  # Nixpkgs' voxtype does not install the quickshell qml tree, so copy it from
-  # upstream source and match the configured monospace nerd font.
   quickshellDir = pkgs.runCommand "voxtype-quickshell" { } ''
     cp -r ${voxtypePackage.src}/quickshell "$out"
     chmod -R u+w "$out"
@@ -53,22 +62,45 @@ in
 {
   options.profiles.voxtype = {
     enable = lib.mkEnableOption "Enable voxtype configuration";
+
+    vulkanSupport = lib.mkOption {
+      type = lib.types.bool;
+      default = config.host.gpu != null;
+      description = "Use voxtype-vulkan for gpu-accelerated whisper transcription.";
+    };
+
+    vulkanDevice = lib.mkOption {
+      type = lib.types.nullOr (
+        lib.types.enum [
+          "amd"
+          "intel"
+          "nvidia"
+        ]
+      );
+      default = config.host.gpu;
+      description = "Preferred vulkan gpu vendor passed via VOXTYPE_VULKAN_DEVICE.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
     home.packages = [ pkgs.quickshell ];
+    home.sessionVariables = vulkanEnv;
 
     services.voxtype = {
       enable = true;
       package = voxtypePackage;
       loadModels = [ "base.en" ];
 
-      environment.PATH = lib.makeBinPath [
-        pkgs.coreutils
-        pkgs.quickshell
-        pkgs.which
-        voxtypePackage
-      ];
+      environment = {
+        PATH = lib.makeBinPath [
+          pkgs.coreutils
+          pkgs.quickshell
+          pkgs.which
+          voxtypePackage
+        ];
+      }
+      // vulkanEnv
+      // vulkanServiceEnv;
 
       settings = {
         state_file = "auto";
