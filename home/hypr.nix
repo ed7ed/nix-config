@@ -158,7 +158,7 @@ in
           "ALT SHIFT, SPACE, Toggle recording, exec, ${lib.getExe config.profiles.recorder.package} toggle"
           "SUPER ALT, SPACE, Toggle speech, exec, ${lib.getExe config.profiles.tts.package}"
           "SUPER, RETURN, Terminal, exec, ${term}"
-          "SUPER ALT, RETURN, Tmux, exec, ${term} -e sh -c \"${tmux} has-session -t default 2>/dev/null || (${tmux} new-session -d -s work \\; new-session -d -s 'work too'); exec ${tmux} new-session -A -s default\""
+          "SUPER ALT, RETURN, Tmux, exec, ${term} -e sh -c \"${tmux} has-session -t default 2>/dev/null || (${tmux} new-session -d -s work); exec ${tmux} new-session -A -s default\""
           "SUPER CTRL, M, System Monitor, exec, ${pkgs.wm-tools}/bin/wm-launch-about"
           "SUPER SHIFT, M, Music, exec, ${pkgs.gtk3}/bin/gtk-launch youtubemusic-web"
           "SUPER SHIFT, G, WhatsApp, exec, ${pkgs.gtk3}/bin/gtk-launch whatsapp-web"
