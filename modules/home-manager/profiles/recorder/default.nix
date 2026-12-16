@@ -10,31 +10,19 @@ let
   colors = config.theme.colors;
   monoFont = config.profiles.fonts.mono;
 
-  themeQml = pkgs.writeText "Theme.qml" ''
-    pragma Singleton
-
-    import QtQuick
-
-    QtObject {
-        readonly property string fontFamily: ${builtins.toJSON monoFont.name}
-        readonly property color background: "#eb${colors.background}"
-        readonly property color foreground: "#${colors.foreground}"
-        readonly property color muted: "#a6${colors.foreground}"
-        readonly property color recording: "#${colors.color1}"
-        readonly property color saved: "#${colors.color2}"
-    }
-  '';
-
-  qmldirFile = pkgs.writeText "qmldir" ''
-    singleton Theme 1.0 Theme.qml
-  '';
-
-  quickshellDir = pkgs.runCommand "wm-recorder-quickshell" { } ''
-    mkdir -p "$out"
-    cp ${./shell.qml} "$out/shell.qml"
-    cp ${themeQml} "$out/Theme.qml"
-    cp ${qmldirFile} "$out/qmldir"
-  '';
+  quickshellDir = lib.mkQuickshellDir {
+    inherit pkgs;
+    name = "wm-recorder-quickshell";
+    qmlFiles = [ ./shell.qml ];
+    themeStrings.fontFamily = monoFont.name;
+    themeColors = {
+      background = "#eb${colors.background}";
+      foreground = "#${colors.foreground}";
+      muted = "#a6${colors.foreground}";
+      recording = "#${colors.color1}";
+      saved = "#${colors.color2}";
+    };
+  };
 
   recorderPackage = pkgs.writeShellScriptBin "wm-recorder" ''
     export WM_RECORDER_FFMPEG="${pkgs.ffmpeg}/bin/ffmpeg"

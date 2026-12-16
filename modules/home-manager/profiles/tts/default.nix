@@ -23,7 +23,19 @@ let
   '';
 
   ttsTrigger = pkgs.writeShellScriptBin "tts" ''
-    exec ${pkgs.python3}/bin/python -c 'import os, socket; s = socket.socket(socket.AF_UNIX); s.connect(os.environ["XDG_RUNTIME_DIR"] + "/tts.sock"); s.close()'
+    exec ${pkgs.python3}/bin/python -c '
+    import os, socket, sys
+    if len(sys.argv) > 1:
+        payload = " ".join(sys.argv[1:]).encode("utf-8")
+    elif not sys.stdin.isatty():
+        payload = sys.stdin.buffer.read().strip()
+    else:
+        payload = b""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.connect(os.environ["XDG_RUNTIME_DIR"] + "/tts.sock")
+        if payload:
+            s.sendall(payload)
+    ' "$@"
   '';
 in
 

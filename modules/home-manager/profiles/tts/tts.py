@@ -159,14 +159,14 @@ def play(session: Session) -> None:
                 active = None
 
 
-def toggle() -> None:
+def toggle(explicit_text: str = "") -> None:
     global active
     with lock:
         if active is not None:
             active.stop()
             active = None
             return
-        text = read_selection()
+        text = explicit_text or read_selection()
         if not text:
             subprocess.run([NOTIFY, "-u", "low", "tts", "No text selected"])
             return
@@ -174,6 +174,15 @@ def toggle() -> None:
         active = session
     threading.Thread(target=synthesize, args=(session, text), daemon=True).start()
     threading.Thread(target=play, args=(session,), daemon=True).start()
+
+
+def read_request(conn: socket.socket) -> str:
+    conn.settimeout(0.2)
+    chunks: list[bytes] = []
+    with contextlib.suppress(OSError):
+        while chunk := conn.recv(65536):
+            chunks.append(chunk)
+    return b"".join(chunks).decode("utf-8", errors="replace").strip()
 
 
 def main() -> None:
@@ -185,8 +194,9 @@ def main() -> None:
 
     while True:
         conn, _ = srv.accept()
-        conn.close()
-        toggle()
+        with conn:
+            payload = read_request(conn)
+        toggle(payload)
 
 
 if __name__ == "__main__":

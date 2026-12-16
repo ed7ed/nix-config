@@ -107,6 +107,13 @@ in
     screenshot.enable = true;
     secrets.enable = true;
     shell.enable = true;
+    spellcheck = {
+      enable = true;
+      speak.command = lib.getExe config.profiles.tts.package;
+      translate.language = "ukrainian";
+      widget.autoClose = false;
+      fontSize = 12;
+    };
     swayosd.enable = true;
     theme.enable = true;
     tmux.enable = true;
@@ -157,6 +164,7 @@ in
           ", PRINT, Screenshot, exec, ${lib.getExe config.profiles.screenshot.package}"
           "ALT SHIFT, SPACE, Toggle recording, exec, ${lib.getExe config.profiles.recorder.package} toggle"
           "SUPER ALT, SPACE, Toggle speech, exec, ${lib.getExe config.profiles.tts.package}"
+          "SUPER CTRL ALT, SPACE, Check spelling, exec, ${lib.getExe config.profiles.spellcheck.package}"
           "SUPER, RETURN, Terminal, exec, ${term}"
           "SUPER ALT, RETURN, Tmux, exec, ${term} -e sh -c \"${tmux} has-session -t default 2>/dev/null || (${tmux} new-session -d -s work); exec ${tmux} new-session -A -s default\""
           "SUPER CTRL, M, System Monitor, exec, ${pkgs.wm-tools}/bin/wm-launch-about"
