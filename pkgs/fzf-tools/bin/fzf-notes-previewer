@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 
+import re
+import signal
 from sys import argv, stdin, stdout
 from os.path import join, relpath
 
 
+ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 DARK_GRAY_BG = "\033[100m"
 PURPLE = "\033[35m"
 BOLD = "\033[;1m"
@@ -12,6 +15,7 @@ RESET = "\033[0;0m"
 
 def notes_shorten_line(basedir, line):
     filename, linenum, contents = line.split(sep=":", maxsplit=2)
+    filename = ANSI_ESCAPE.sub("", filename)
     return PURPLE + relpath(filename, basedir) + RESET + ":" + linenum + ":" + contents
 
 
@@ -33,6 +37,7 @@ def todo_tags(filename):
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
     mode = argv[1]
 
     if mode == "-ns":
