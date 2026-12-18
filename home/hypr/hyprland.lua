@@ -325,7 +325,7 @@ window({ tag = "floating-window" }, { float = true, center = true, size = { 875,
 window({ tag = "floating-window-unsized" }, { float = true, center = true })
 
 window(
-  "(org\\.wm\\.wm-about|org\\.wm\\.bluetui|org\\.wm\\.impala|org\\.wm\\.cliamp|org\\.wm\\.wiremix|org\\.wm\\.btop|org\\.gnome\\.Evince|com\\.gabm\\.satty|imv|mpv)",
+  "(org\\.wm\\.wm-about|org\\.wm\\.bluetui|org\\.wm\\.impala|org\\.wm\\.cliamp|org\\.wm\\.wiremix|org\\.wm\\.btop|org\\.gnome\\.Evince|org\\.localsend\\.localsend_app|com\\.gabm\\.satty|imv|mpv)",
   { tag = "+floating-window" }
 )
 window("xdg-desktop-portal-gtk", { tag = "+floating-window" })
@@ -518,6 +518,8 @@ bind("SUPER + CTRL + ALT + B", "Show battery remaining", 'notify-send -u low "$(
 bind("SUPER + CTRL + A", "Audio controls", "wm-launch-audio")
 bind("SUPER + CTRL + B", "Bluetooth controls", "wm-launch-bluetooth")
 bind("SUPER + CTRL + W", "Wifi controls", "wm-launch-wifi")
+bind("SUPER + CTRL + S", "Share (LocalSend)", "wm-share")
+bind("SUPER + CTRL + ALT + S", "Share clipboard (LocalSend)", "wm-share clipboard")
 bind("SUPER + CTRL + T", "Activity", "wm-launch-or-focus-tui btop")
 bind("SUPER + CTRL + M", "System Monitor", nix.bins.wm_about)
 

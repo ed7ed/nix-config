@@ -104,6 +104,13 @@ cmd_drag_out() {
   fi
 }
 
+cmd_share() {
+  local -a files
+  [[ -n "$LF_FX" ]] || return 0
+  readarray -t files <<<"$LF_FX"
+  wm-share "${files[@]}" >/dev/null 2>&1 &
+}
+
 cmd_drag_in() {
   local -a items
   local item
@@ -194,6 +201,7 @@ main() {
   open) cmd_open ;;
   drag-out) cmd_drag_out ;;
   drag-in) cmd_drag_in ;;
+  share) cmd_share ;;
   meld-diff) cmd_meld_diff ;;
   fzf-projects) cmd_fzf_projects ;;
   fzf-select) cmd_fzf_select ;;

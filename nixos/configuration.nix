@@ -184,6 +184,11 @@ in
     package = pkgs.wireshark;
   };
 
+  programs.localsend = {
+    enable = true;
+    openFirewall = true;
+  };
+
   programs.zsh.enable = true;
 
   virtualisation.docker.enable = true;

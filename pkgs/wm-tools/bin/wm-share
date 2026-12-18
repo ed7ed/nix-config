@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (($# == 0)); then
+  exec wm-launch-or-focus org.localsend.localsend_app localsend_app
+fi
+
+if [[ "$1" == "clipboard" ]]; then
+  tmp="$(mktemp --suffix=.txt)"
+  wl-paste >"$tmp"
+  exec setsid localsend_app "$tmp" >/dev/null 2>&1
+fi
+
+paths=()
+for p in "$@"; do
+  paths+=("$(realpath "$p")")
+done
+
+exec setsid localsend_app "${paths[@]}" >/dev/null 2>&1

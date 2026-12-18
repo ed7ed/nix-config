@@ -46,6 +46,7 @@ let
       lf
       meld
       ripdrag
+      wm-tools
       xdg-utils
       zsh
     ];
@@ -164,6 +165,7 @@ in
           open = "&${cmd} open";
           drag-out = "&${cmd} drag-out";
           drag-in = "&${cmd} drag-in";
+          share = "&${cmd} share";
           meld-diff = "&${cmd} meld-diff";
           fzf-projects = "$" + "${cmd} fzf-projects";
           fzf-select = "$" + "${cmd} fzf-select";
@@ -174,6 +176,7 @@ in
         "." = "set hidden!";
         "<a-d>" = "drag-out";
         "<a-i>" = "drag-in";
+        "<a-s>" = "share";
         "<a-w>" = "copy-clipboard --full-path";
         "<c-b>" = "half-up";
         "<c-c>" = "quit";

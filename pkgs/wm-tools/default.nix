@@ -28,10 +28,13 @@ let
   wrapperDeps =
     runtimeDeps
     ++ (with pkgs; [
+      coreutils
       hyprlock
+      localsend
       procps
       quickshell
       systemd
+      wl-clipboard
     ]);
 in
 
