@@ -57,7 +57,7 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool) -> int:
     }
     proc = subprocess.Popen(
         [cfg.tools.quickshell, "-p", cfg.tools.qml_dir],
-        env={**os.environ, "SPELLCHECK_SESSION": json.dumps(init, ensure_ascii=False)},
+        env={**os.environ, "LINGUIST_SHELL_SESSION": json.dumps(init, ensure_ascii=False)},
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,
@@ -113,7 +113,7 @@ def cmd_query(cfg: AppConfig, action_name: str, custom_prompt: str | None, text:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="spellcheck")
+    parser = argparse.ArgumentParser(prog="linguist-shell")
     mode_group = parser.add_mutually_exclusive_group()
     mode_group.add_argument("--translate", action="store_true", help="Open translation directly")
     mode_group.add_argument("--speech", action="store_true", help="Open plain text and speak")

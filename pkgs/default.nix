@@ -7,8 +7,8 @@ let
     erun = pkgs.callPackage ./erun { inherit (myPkgs) beam29; };
     fzf-tools = pkgs.callPackage ./fzf-tools { inherit (myPkgs) wm-tools; };
     greetd-nixos = pkgs.callPackage ./greetd-nixos { };
+    linguist-shell = pkgs.callPackage ./linguist-shell { };
     nvim-highlight = pkgs.callPackage ./nvim-highlight { };
-    spellcheck = pkgs.callPackage ./spellcheck { };
     walker-tools = pkgs.callPackage ./walker-tools { };
     wm-tools = pkgs.callPackage ./wm-tools { };
 

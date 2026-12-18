@@ -23,7 +23,7 @@ ShellRoot {
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
 
-        WlrLayershell.namespace: "wm-spellcheck-osd"
+        WlrLayershell.namespace: "linguist-shell-osd"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: hidden ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
 

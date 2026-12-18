@@ -9,8 +9,8 @@ import "." as Local
 Item {
     id: root
 
-    readonly property string workerBin: Quickshell.env("SPELLCHECK_WORKER")
-    readonly property var init: JSON.parse(Quickshell.env("SPELLCHECK_SESSION"))
+    readonly property string workerBin: Quickshell.env("LINGUIST_SHELL_WORKER")
+    readonly property var init: JSON.parse(Quickshell.env("LINGUIST_SHELL_SESSION"))
 
     readonly property string initialMode: init.mode
     readonly property bool canTranslate: "translate" in init.actions

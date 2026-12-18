@@ -65,7 +65,7 @@ class AppConfig:
 
     @staticmethod
     def load() -> AppConfig:
-        raw = json.loads(Path(os.environ["SPELLCHECK_CONFIG"]).read_text(encoding="utf-8"))
+        raw = json.loads(Path(os.environ["LINGUIST_SHELL_CONFIG"]).read_text(encoding="utf-8"))
         ai = raw["ai"]
         return AppConfig(
             tools=ToolPaths(**raw["tools"]),
@@ -88,6 +88,6 @@ class AppConfig:
 
 
 def runtime_dir() -> Path:
-    path = Path(os.environ["XDG_RUNTIME_DIR"]) / "wm-spellcheck"
+    path = Path(os.environ["XDG_RUNTIME_DIR"]) / "linguist-shell"
     path.mkdir(exist_ok=True)
     return path

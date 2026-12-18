@@ -93,7 +93,7 @@ let
       wl_copy = lib.getExe' wl-clipboard "wl-copy";
       wl_paste = lib.getExe' wl-clipboard "wl-paste";
       quickshell = lib.getExe quickshell;
-      qml_dir = "${placeholder "out"}/share/spellcheck/qml";
+      qml_dir = "${placeholder "out"}/share/linguist-shell/qml";
     };
     ai = {
       runner = mkRunner aiCommand aiArgs;
@@ -129,7 +129,7 @@ let
 in
 
 stdenv.mkDerivation {
-  pname = "spellcheck";
+  pname = "linguist-shell";
   version = "1.0.0";
   dontUnpack = true;
   nativeBuildInputs = [ makeWrapper ];
@@ -146,29 +146,29 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    share_dir="$out/share/spellcheck"
-    py_dir="$out/lib/spellcheck"
+    share_dir="$out/share/linguist-shell"
+    py_dir="$out/lib/linguist-shell"
     mkdir -p "$out/bin" "$share_dir/qml" "$py_dir"
 
-    cp -r ${./py}/spellcheck "$py_dir/"
+    cp -r ${./py}/linguist_shell "$py_dir/"
     cp ${./qml}/*.qml "$share_dir/qml/"
     cp "$themeQmlPath" "$share_dir/qml/Theme.qml"
     cp "$qmldirPath" "$share_dir/qml/qmldir"
     cp "$configJsonPath" "$share_dir/config.json"
 
-    makeWrapper "${lib.getExe python3}" "$out/bin/spellcheck" \
+    makeWrapper "${lib.getExe python3}" "$out/bin/linguist-shell" \
       --add-flag -m \
-      --add-flag spellcheck \
-      --set-default SPELLCHECK_WORKER "$out/bin/spellcheck" \
-      --set-default SPELLCHECK_CONFIG "$share_dir/config.json" \
+      --add-flag linguist_shell \
+      --set-default LINGUIST_SHELL_WORKER "$out/bin/linguist-shell" \
+      --set-default LINGUIST_SHELL_CONFIG "$share_dir/config.json" \
       --prefix PYTHONPATH : "$py_dir"
 
     runHook postInstall
   '';
 
   meta = {
-    description = "Wayland quickshell popup for ai spelling refinement, diffs, tts, and translation.";
-    mainProgram = "spellcheck";
+    description = "Wayland quickshell popup for ai english refinement, diffs, tts, and translation.";
+    mainProgram = "linguist-shell";
     platforms = lib.platforms.linux;
   };
 }

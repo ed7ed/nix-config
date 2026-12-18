@@ -151,7 +151,7 @@ def run_transform(cfg: AppConfig, action: ActionSpec, instruction: str, selectio
 def exec_speak(spec: CommandSpec, text: str) -> None:
     expanded, used = expand_args(spec.args, {"text": text})
     if "text" not in used:
-        fd = os.memfd_create("spellcheck-stdin")
+        fd = os.memfd_create("linguist-shell-stdin")
         os.write(fd, text.encode("utf-8"))
         os.lseek(fd, 0, os.SEEK_SET)
         os.dup2(fd, 0)

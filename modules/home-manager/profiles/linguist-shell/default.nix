@@ -6,7 +6,7 @@
 }:
 
 let
-  cfg = config.profiles.spellcheck;
+  cfg = config.profiles.linguist-shell;
   monoFont = config.profiles.fonts.mono;
 
   hyprlandPkg =
@@ -36,7 +36,7 @@ let
     aiPrompt = cfg.ai.prompt;
   };
 
-  configuredPackage = pkgs.spellcheck.override (
+  configuredPackage = pkgs.linguist-shell.override (
     {
       hyprland = hyprlandPkg;
 
@@ -65,8 +65,8 @@ let
 in
 
 {
-  options.profiles.spellcheck = {
-    enable = lib.mkEnableOption "Enable global selection spellcheck and refinement popup";
+  options.profiles.linguist-shell = {
+    enable = lib.mkEnableOption "Enable global linguist-shell popup for english refinement, translation, and speech";
 
     fontSize = mkNullOpt lib.types.int "Base font pixel size override in the quickshell popup.";
 
@@ -133,7 +133,7 @@ in
       diffDelText = mkNullOpt lib.types.str "Deleted diff row text color override.";
     };
 
-    package = mkOpt lib.types.package configuredPackage "Configured spellcheck package.";
+    package = mkOpt lib.types.package configuredPackage "Configured linguist-shell package.";
   };
 
   config = lib.mkIf cfg.enable {

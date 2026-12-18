@@ -1,4 +1,4 @@
-"""Package entrypoint for `python -m spellcheck`."""
+"""Package entrypoint for `python -m linguist_shell`."""
 
 from __future__ import annotations
 

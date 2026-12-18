@@ -99,6 +99,13 @@ in
     ghostty.enable = true;
     git.enable = true;
     lf.enable = true;
+    linguist-shell = {
+      enable = true;
+      speak.command = lib.getExe config.profiles.tts.package;
+      translate.language = "ukrainian";
+      widget.autoClose = false;
+      fontSize = 12;
+    };
     mako.enable = true;
     mimetypes.enable = true;
     neovim.enable = true;
@@ -107,13 +114,6 @@ in
     screenshot.enable = true;
     secrets.enable = true;
     shell.enable = true;
-    spellcheck = {
-      enable = true;
-      speak.command = lib.getExe config.profiles.tts.package;
-      translate.language = "ukrainian";
-      widget.autoClose = false;
-      fontSize = 12;
-    };
     swayosd.enable = true;
     theme.enable = true;
     tmux.enable = true;
@@ -163,9 +163,9 @@ in
           "SUPER SHIFT, COMMA, Dismiss all notifications, exec, ${pkgs.wm-tools}/bin/wm-toggle-notification-silencing"
           ", PRINT, Screenshot, exec, ${lib.getExe config.profiles.screenshot.package}"
           "ALT SHIFT, SPACE, Toggle recording, exec, ${lib.getExe config.profiles.recorder.package} toggle"
-          "SUPER ALT, SPACE, Speak text, exec, ${lib.getExe config.profiles.spellcheck.package} --speech"
-          "SUPER CTRL, SPACE, Check spelling, exec, ${lib.getExe config.profiles.spellcheck.package}"
-          "SUPER CTRL ALT, SPACE, Translate text, exec, ${lib.getExe config.profiles.spellcheck.package} --translate"
+          "SUPER ALT, SPACE, Speak text, exec, ${lib.getExe config.profiles.linguist-shell.package} --speech"
+          "SUPER CTRL, SPACE, Check spelling, exec, ${lib.getExe config.profiles.linguist-shell.package}"
+          "SUPER CTRL ALT, SPACE, Translate text, exec, ${lib.getExe config.profiles.linguist-shell.package} --translate"
           "SUPER, RETURN, Terminal, exec, ${term}"
           "SUPER ALT, RETURN, Tmux, exec, ${term} -e sh -c \"${tmux} has-session -t default 2>/dev/null || (${tmux} new-session -d -s work); exec ${tmux} new-session -A -s default\""
           "SUPER CTRL, M, System Monitor, exec, ${pkgs.wm-tools}/bin/wm-launch-about"
