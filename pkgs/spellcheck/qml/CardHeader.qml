@@ -11,43 +11,40 @@ Item {
     signal actionTriggered(string action)
 
     readonly property bool isUnchanged: backend.uiState === "unchanged"
+    readonly property bool isReadOnly: isUnchanged || backend.uiState === "speech"
+
+    function hint(action, keyLabel, restLabel) {
+        return { action: action, keyLabel: keyLabel, restLabel: restLabel };
+    }
 
     readonly property var previewHints: {
         const b = root.backend;
         const list = [];
-        if (!root.isUnchanged) {
+        if (!root.isReadOnly) {
             if (b.canPaste) {
-                list.push({ action: "apply", keyLabel: "a", restLabel: "pply" });
-                list.push({ action: "copy",  keyLabel: "y", restLabel: "ank" });
+                list.push(hint("apply", "a", "pply"), hint("copy", "y", "ank"));
             } else {
-                list.push({ action: "copy", keyLabel: "a", restLabel: "pply (copy)" });
+                list.push(hint("copy", "a", "pply (copy)"));
             }
         }
-        if (b.canSpeak) {
-            list.push({ action: "speak", keyLabel: "s", restLabel: "peak" });
+        if (b.canSpeak) list.push(hint("speak", "s", b.isSpeaking ? "top" : "peak"));
+        if (b.canTranslate) list.push(hint("translate", "t", b.isGrammar ? "ranslate" : "check"));
+        if (b.isGrammar) {
+            if (!root.isReadOnly) list.push(hint("diff", "d", "iff"));
+            list.push(hint("edit", "e", "dit"));
         }
-        if (b.canTranslate) {
-            list.push({
-                action: "translate",
-                keyLabel: "t",
-                restLabel: b.activeAction === "translate" ? "check" : "ranslate"
-            });
-        }
-        if (!root.isUnchanged) {
-            list.push({ action: "diff", keyLabel: "d", restLabel: "iff" });
-        }
-        list.push({ action: "edit", keyLabel: "e", restLabel: "dit" });
-        list.push({ action: "quit", keyLabel: "q", restLabel: "uit" });
+        list.push(hint("quit", "q", "uit"));
         return list;
     }
 
     readonly property var inputHints: {
-        const list = [ { action: "check", keyLabel: "enter", restLabel: " check" } ];
-        if (root.backend.canTranslate) {
-            list.push({ action: "input-translate", keyLabel: "ctrl+t", restLabel: " translate" });
+        const mode = root.backend.initialMode;
+        const submitLabel = mode === "translate" ? " translate" : mode === "speech" ? " speak" : " check";
+        const list = [hint("check", "enter", submitLabel)];
+        if (root.backend.canTranslate && mode !== "translate") {
+            list.push(hint("input-translate", "ctrl+t", " translate"));
         }
-        list.push({ action: "newline", keyLabel: "shift+enter", restLabel: " line" });
-        list.push({ action: "quit",    keyLabel: "esc",         restLabel: " quit" });
+        list.push(hint("newline", "shift+enter", " line"), hint("quit", "esc", " quit"));
         return list;
     }
 
@@ -58,12 +55,36 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
 
-        Rectangle {
-            width: 7
-            height: 7
-            radius: 3.5
+        Item {
+            width: 14
+            height: 14
             anchors.verticalCenter: parent.verticalCenter
-            color: root.isUnchanged ? Local.Theme.saved : Local.Theme.accent
+
+            Rectangle {
+                visible: root.backend.isBuffering
+                anchors.centerIn: parent
+                width: 14
+                height: 14
+                radius: 7
+                color: Local.Theme.pending
+
+                SequentialAnimation on opacity {
+                    running: root.backend.isBuffering
+                    loops: Animation.Infinite
+                    NumberAnimation { from: 0.45; to: 0.08; duration: 750; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: 0.08; to: 0.45; duration: 750; easing.type: Easing.InOutSine }
+                }
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 7
+                height: 7
+                radius: 3.5
+                color: root.backend.isBuffering ? Local.Theme.pending
+                     : root.isUnchanged         ? Local.Theme.saved
+                     :                            Local.Theme.accent
+            }
         }
 
         Text {
@@ -76,16 +97,22 @@ Item {
         }
 
         Text {
-            visible: root.backend.hasPreviewRows && !root.backend.isInputting
+            visible: root.backend.isGrammar
+                && !root.backend.isInputting
+                && (root.backend.isBuffering || (root.backend.hasPreviewRows && !root.backend.isSpeechMode))
             anchors.verticalCenter: parent.verticalCenter
-            text: root.isUnchanged
+            text: root.backend.isBuffering
+                ? "· buffering..."
+                : root.isUnchanged
                 ? "· no changes needed"
                 : ("· " + root.backend.changeCount
                     + (root.backend.changeCount === 1 ? " line" : " lines")
                     + " · " + root.backend.diffMode)
             font.family: Local.Theme.fontFamily
             font.pixelSize: Local.Theme.fontSize - 1
-            color: root.isUnchanged ? Local.Theme.saved : Local.Theme.muted
+            color: root.backend.isBuffering ? Local.Theme.pending
+                 : root.isUnchanged         ? Local.Theme.saved
+                 :                            Local.Theme.muted
         }
     }
 

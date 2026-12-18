@@ -7,14 +7,10 @@ import "." as Local
 Column {
     id: root
 
-    property bool showHeader: true
     property string headerText: ""
     property string placeholderText: ""
-    property string submitRestLabel: " run"
-    property string cancelRestLabel: " back"
     property real minBoxHeight: 52
     property real maxBoxHeight: 140
-
     property bool allowTranslateShortcut: false
 
     signal submitted(string content)
@@ -29,24 +25,12 @@ Column {
         input.cursorPosition = input.length;
     }
 
-    function insertNewline() {
-        input.insert(input.cursorPosition, "\n");
-    }
-
-    function submitCurrent() {
-        if (input.text.trim().length > 0) {
-            root.submitted(input.text);
-        }
-    }
-
-    function submitTranslate() {
-        if (input.text.trim().length > 0) {
-            root.translateSubmitted(input.text);
-        }
-    }
+    function insertNewline() { input.insert(input.cursorPosition, "\n"); }
+    function submitCurrent() { if (input.text.trim()) root.submitted(input.text); }
+    function submitTranslate() { if (input.text.trim()) root.translateSubmitted(input.text); }
 
     Item {
-        visible: root.showHeader
+        visible: root.headerText.length > 0
         width: parent.width
         height: 18
 
@@ -64,14 +48,14 @@ Column {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             items: [
-                { action: "run",  keyLabel: "enter",       restLabel: root.submitRestLabel },
+                { action: "run",  keyLabel: "enter",       restLabel: " run" },
                 { action: "line", keyLabel: "shift+enter", restLabel: " line" },
-                { action: "back", keyLabel: "esc",         restLabel: root.cancelRestLabel }
+                { action: "back", keyLabel: "esc",         restLabel: " back" }
             ]
             onTriggered: function(act) {
                 if (act === "run") root.submitCurrent();
                 else if (act === "line") root.insertNewline();
-                else if (act === "back") root.cancelled();
+                else root.cancelled();
             }
         }
     }
@@ -102,7 +86,7 @@ Column {
             }
 
             Text {
-                visible: input.length === 0 && root.placeholderText.length > 0
+                visible: input.length === 0
                 width: editFlick.width
                 text: root.placeholderText
                 wrapMode: Text.Wrap

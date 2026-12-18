@@ -11,34 +11,30 @@ ShellRoot {
         id: panel
 
         property bool shown: false
+        readonly property bool hidden: backend.closing || backend.committing
 
         readonly property color borderTint:
-            backend.uiState === "loading"   ? Local.Theme.pending
+            (backend.uiState === "loading" || backend.isBuffering) ? Local.Theme.pending
           : backend.uiState === "unchanged" ? Local.Theme.saved
           : backend.uiState === "error"     ? Local.Theme.error
           :                                   Local.Theme.accent
 
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
+        anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
 
         WlrLayershell.namespace: "wm-spellcheck-osd"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus:
-            (backend.closing || backend.committing) ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: hidden ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
 
         Component.onCompleted: {
             panel.shown = true;
-            if (backend.hasInitialText) {
-                card.forceActiveFocus();
-                backend.runQuery("", "", "");
-            } else {
+            if (backend.isInputting) {
                 Qt.callLater(function() { textInputEditor.activate(""); });
+            } else {
+                card.forceActiveFocus();
+                if (backend.initialMode === "speech") backend.openSpeech(backend.sourceText);
+                else backend.runQuery("", "", "");
             }
         }
 
@@ -52,17 +48,63 @@ ShellRoot {
         }
 
         function dispatchAction(act) {
-            if (act === "apply") backend.stage("apply");
-            else if (act === "copy") backend.stage("copy");
-            else if (act === "speak") backend.speak();
-            else if (act === "translate") backend.toggleTranslate();
-            else if (act === "diff") backend.toggleDiffMode();
-            else if (act === "edit") backend.startEditing();
-            else if (act === "retry") backend.runQuery("", backend.currentPrompt, "");
-            else if (act === "check") textInputEditor.submitCurrent();
-            else if (act === "input-translate") textInputEditor.submitTranslate();
-            else if (act === "newline") textInputEditor.insertNewline();
-            else if (act === "quit") backend.quit();
+            const handlers = {
+                "apply":           function() { backend.stage("apply"); },
+                "copy":            function() { backend.stage("copy"); },
+                "speak":           backend.speak,
+                "translate":       backend.toggleTranslate,
+                "diff":            backend.toggleDiffMode,
+                "edit":            backend.startEditing,
+                "retry":           function() { backend.runQuery("", "", ""); },
+                "check":           textInputEditor.submitCurrent,
+                "input-translate": textInputEditor.submitTranslate,
+                "newline":         textInputEditor.insertNewline,
+                "quit":            backend.quit
+            };
+            handlers[act]();
+        }
+
+        function handleKey(event) {
+            if (event.key === Qt.Key_Escape || matchesKey(event, Qt.Key_Q, 24, "й")) {
+                backend.quit();
+                return true;
+            }
+
+            const state = backend.uiState;
+            const canAct = state === "preview" || state === "unchanged" || state === "speech";
+            if (canAct && backend.canSpeak && matchesKey(event, Qt.Key_S, 39, "і")) {
+                backend.speak();
+                return true;
+            }
+            if (canAct && backend.canTranslate && matchesKey(event, Qt.Key_T, 28, "е")) {
+                backend.toggleTranslate();
+                return true;
+            }
+
+            if (state === "preview") {
+                const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+                if (isEnter || matchesKey(event, Qt.Key_A, 38, "ф")) { backend.stage("apply"); return true; }
+                if (matchesKey(event, Qt.Key_Y, 29, "н")) { backend.stage("copy"); return true; }
+                if (backend.isGrammar && matchesKey(event, Qt.Key_D, 40, "в")) { backend.toggleDiffMode(); return true; }
+            }
+
+            if (backend.hasPreviewRows) {
+                const ctrl = event.modifiers & Qt.ControlModifier;
+                if (event.key === Qt.Key_Down || matchesKey(event, Qt.Key_J, 44, "о")) { diffView.scrollBy(28); return true; }
+                if (event.key === Qt.Key_Up || matchesKey(event, Qt.Key_K, 45, "л")) { diffView.scrollBy(-28); return true; }
+                if (event.key === Qt.Key_PageDown || (ctrl && event.key === Qt.Key_D)) { diffView.pageBy(0.6); return true; }
+                if (event.key === Qt.Key_PageUp || (ctrl && event.key === Qt.Key_U)) { diffView.pageBy(-0.6); return true; }
+            }
+
+            if (state !== "loading" && backend.isGrammar && matchesKey(event, Qt.Key_E, 26, "у")) {
+                backend.startEditing();
+                return true;
+            }
+            if (state === "error" && matchesKey(event, Qt.Key_R, 27, "к")) {
+                backend.runQuery("", "", "");
+                return true;
+            }
+            return false;
         }
 
         Local.Backend {
@@ -70,6 +112,7 @@ ShellRoot {
             onFocusCard: card.forceActiveFocus()
             onFocusPromptEditor: function(prompt) { promptEditor.activate(prompt); }
             onResetDiffScroll: diffView.resetScroll()
+            onEnsureDiffRowVisible: function(rowIndex) { diffView.ensureRowVisible(rowIndex); }
         }
 
         MouseArea {
@@ -95,10 +138,10 @@ ShellRoot {
             border.width: Local.Theme.borderWidth
             border.color: Qt.rgba(panel.borderTint.r, panel.borderTint.g, panel.borderTint.b, 0.78)
 
-            opacity: (backend.closing || backend.committing) ? 0.0 : (panel.shown ? 1.0 : 0.0)
-            scale: (backend.closing || backend.committing) ? 0.95 : (panel.shown ? 1.0 : 0.93)
+            opacity: panel.hidden ? 0.0 : (panel.shown ? 1.0 : 0.0)
+            scale: panel.hidden ? 0.95 : (panel.shown ? 1.0 : 0.93)
             transform: Translate {
-                y: (backend.closing || backend.committing) ? 10 : (panel.shown ? 0 : 12)
+                y: panel.hidden ? 10 : (panel.shown ? 0 : 12)
                 Behavior on y { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
             }
 
@@ -109,84 +152,12 @@ ShellRoot {
             Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
             Behavior on border.color { ColorAnimation { duration: 180 } }
 
-            MouseArea {
-                anchors.fill: parent
-            }
+            MouseArea { anchors.fill: parent }
 
             focus: !backend.isTextFocused
-
             Keys.onPressed: function(event) {
-                if (backend.isTextFocused) return;
-
-                if (event.key === Qt.Key_Escape || panel.matchesKey(event, Qt.Key_Q, 24, "й")) {
+                if (!backend.isTextFocused && panel.handleKey(event)) {
                     event.accepted = true;
-                    backend.quit();
-                    return;
-                }
-
-                const canActOnResult = backend.uiState === "preview" || backend.uiState === "unchanged";
-                if (canActOnResult && backend.canSpeak && panel.matchesKey(event, Qt.Key_S, 39, "і")) {
-                    event.accepted = true;
-                    backend.speak();
-                    return;
-                }
-                if (canActOnResult && backend.canTranslate && panel.matchesKey(event, Qt.Key_T, 28, "е")) {
-                    event.accepted = true;
-                    backend.toggleTranslate();
-                    return;
-                }
-
-                if (backend.uiState === "preview") {
-                    const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-                    if (isEnter || panel.matchesKey(event, Qt.Key_A, 38, "ф")) {
-                        event.accepted = true;
-                        backend.stage("apply");
-                        return;
-                    }
-                    if (panel.matchesKey(event, Qt.Key_Y, 29, "н")) {
-                        event.accepted = true;
-                        backend.stage("copy");
-                        return;
-                    }
-                    if (panel.matchesKey(event, Qt.Key_D, 40, "в")) {
-                        event.accepted = true;
-                        backend.toggleDiffMode();
-                        return;
-                    }
-                }
-
-                if (backend.hasPreviewRows) {
-                    if (event.key === Qt.Key_Down || panel.matchesKey(event, Qt.Key_J, 44, "о")) {
-                        event.accepted = true;
-                        diffView.scrollBy(28);
-                        return;
-                    }
-                    if (event.key === Qt.Key_Up || panel.matchesKey(event, Qt.Key_K, 45, "л")) {
-                        event.accepted = true;
-                        diffView.scrollBy(-28);
-                        return;
-                    }
-                    if (event.key === Qt.Key_PageDown || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_D)) {
-                        event.accepted = true;
-                        diffView.pageBy(0.6);
-                        return;
-                    }
-                    if (event.key === Qt.Key_PageUp || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U)) {
-                        event.accepted = true;
-                        diffView.pageBy(-0.6);
-                        return;
-                    }
-                }
-
-                if (backend.uiState !== "loading" && panel.matchesKey(event, Qt.Key_E, 26, "у")) {
-                    event.accepted = true;
-                    backend.startEditing();
-                    return;
-                }
-
-                if (backend.uiState === "error" && panel.matchesKey(event, Qt.Key_R, 27, "к")) {
-                    event.accepted = true;
-                    backend.runQuery("", backend.currentPrompt, "");
                 }
             }
 
@@ -224,13 +195,15 @@ ShellRoot {
                 Local.TextBoxEditor {
                     id: textInputEditor
                     visible: backend.isInputting
-                    showHeader: false
-                    allowTranslateShortcut: backend.canTranslate
-                    placeholderText: "Type or paste text to check..."
+                    allowTranslateShortcut: backend.canTranslate && backend.initialMode !== "translate"
+                    placeholderText: "Type or paste text..."
                     minBoxHeight: 88
                     maxBoxHeight: 240
                     width: parent.width
-                    onSubmitted: function(enteredText) { backend.runQuery("", "", enteredText); }
+                    onSubmitted: function(enteredText) {
+                        if (backend.initialMode === "speech") backend.openSpeech(enteredText);
+                        else backend.runQuery("", "", enteredText);
+                    }
                     onTranslateSubmitted: function(enteredText) { backend.runQuery("translate", "", enteredText); }
                     onCancelled: backend.quit()
                 }
@@ -255,10 +228,7 @@ ShellRoot {
                 Local.TextBoxEditor {
                     id: promptEditor
                     visible: backend.isEditing
-                    showHeader: true
                     headerText: "Edit prompt to ai"
-                    submitRestLabel: " run"
-                    cancelRestLabel: " back"
                     minBoxHeight: 50
                     maxBoxHeight: 130
                     width: parent.width

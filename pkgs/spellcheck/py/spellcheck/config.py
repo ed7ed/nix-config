@@ -8,7 +8,28 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .types import ActionSpec, CommandSpec, DiffPalette
+
+@dataclass(frozen=True)
+class CommandSpec:
+    command: str
+    args: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ActionSpec:
+    name: str
+    title: str
+    instruction: str
+    runner: CommandSpec | None = None
+    language: str | None = None
+
+
+@dataclass(frozen=True)
+class DiffPalette:
+    add_fg: str
+    add_word_bg: str
+    del_fg: str
+    del_word_bg: str
 
 
 @dataclass(frozen=True)
@@ -29,7 +50,7 @@ class AiConfig:
 
 
 def parse_command(raw: dict[str, Any] | None) -> CommandSpec | None:
-    return CommandSpec(command=raw["command"], args=tuple(raw["args"])) if raw else None
+    return CommandSpec(raw["command"], tuple(raw["args"])) if raw else None
 
 
 @dataclass(frozen=True)
@@ -37,6 +58,7 @@ class AppConfig:
     tools: ToolPaths
     ai: AiConfig
     speak: CommandSpec | None
+    speak_follow: bool
     paste: CommandSpec | None
     actions: dict[str, ActionSpec]
     palette: DiffPalette
@@ -44,36 +66,28 @@ class AppConfig:
     @staticmethod
     def load() -> AppConfig:
         raw = json.loads(Path(os.environ["SPELLCHECK_CONFIG"]).read_text(encoding="utf-8"))
-        ai_raw = raw["ai"]
-
-        actions = {
-            name: ActionSpec(
-                name=name,
-                title=spec["title"],
-                instruction=spec["instruction"].strip(),
-                runner=parse_command(spec["runner"]),
-                language=spec.get("language"),
-            )
-            for name, spec in raw["actions"].items()
-        }
-
+        ai = raw["ai"]
         return AppConfig(
             tools=ToolPaths(**raw["tools"]),
-            ai=AiConfig(
-                runner=parse_command(ai_raw["runner"]),
-                endpoint=ai_raw["endpoint"],
-                model=ai_raw["model"],
-                temperature=ai_raw["temperature"],
-            ),
+            ai=AiConfig(parse_command(ai["runner"]), ai["endpoint"], ai["model"], ai["temperature"]),
             speak=parse_command(raw["speak"]),
+            speak_follow=raw["speak_follow"],
             paste=parse_command(raw["paste"]),
-            actions=actions,
+            actions={
+                name: ActionSpec(
+                    name,
+                    spec["title"],
+                    spec["instruction"].strip(),
+                    parse_command(spec["runner"]),
+                    spec.get("language"),
+                )
+                for name, spec in raw["actions"].items()
+            },
             palette=DiffPalette(**raw["palette"]),
         )
 
 
 def runtime_dir() -> Path:
-    """Return per-user runtime directory for transient session files."""
     path = Path(os.environ["XDG_RUNTIME_DIR"]) / "wm-spellcheck"
     path.mkdir(exist_ok=True)
     return path

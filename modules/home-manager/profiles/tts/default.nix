@@ -15,8 +15,6 @@ let
 
   ttsDaemon = pkgs.writeShellScriptBin "tts-daemon" ''
     export TTS_PW_PLAY="${pkgs.pipewire}/bin/pw-play"
-    export TTS_WL_PASTE="${pkgs.wl-clipboard}/bin/wl-paste"
-    export TTS_NOTIFY="${pkgs.libnotify}/bin/notify-send"
     export TTS_VOICE=${lib.escapeShellArg cfg.voice}
     export TTS_SPEED="${toString cfg.speed}"
     exec ${kokoroPython}/bin/python ${./tts.py}
@@ -25,16 +23,16 @@ let
   ttsTrigger = pkgs.writeShellScriptBin "tts" ''
     exec ${pkgs.python3}/bin/python -c '
     import os, socket, sys
-    if len(sys.argv) > 1:
-        payload = " ".join(sys.argv[1:]).encode("utf-8")
-    elif not sys.stdin.isatty():
-        payload = sys.stdin.buffer.read().strip()
-    else:
-        payload = b""
+    payload = " ".join(sys.argv[1:]).encode("utf-8") if sys.argv[1:] else sys.stdin.buffer.read()
+    if not payload.strip():
+        raise SystemExit(0)
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
         s.connect(os.environ["XDG_RUNTIME_DIR"] + "/tts.sock")
-        if payload:
-            s.sendall(payload)
+        s.sendall(payload)
+        s.shutdown(socket.SHUT_WR)
+        for line in s.makefile("r", encoding="utf-8"):
+            sys.stdout.write(line)
+            sys.stdout.flush()
     ' "$@"
   '';
 in
@@ -58,7 +56,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = ttsTrigger;
-      description = "Text-to-speech toggle command.";
+      description = "Text-to-speech streaming client command.";
     };
   };
 

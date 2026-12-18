@@ -9,9 +9,10 @@
 
 let
   isLight = colorScheme == "light";
+  pick = l: d: if isLight then l else d;
 
-  defaultBaseColors =
-    if isLight then
+  pal =
+    (pick
       {
         accent = "1e66f5";
         background = "eff1f5";
@@ -22,7 +23,6 @@ let
         color3 = "df8e1d";
         color8 = "acb0be";
       }
-    else
       {
         accent = "7aa2f7";
         background = "1a1b26";
@@ -32,22 +32,16 @@ let
         color2 = "9ece6a";
         color3 = "e0af68";
         color8 = "444b6a";
-      };
-
-  pal = defaultBaseColors // baseColors;
+      }
+    )
+    // baseColors;
 
   hexToRgb =
     hex:
     let
       clean = lib.removePrefix "#" hex;
     in
-    map (offset: lib.fromHexString (lib.substring offset 2 clean)) [
-      0
-      2
-      4
-    ];
-
-  byteToHex = n: lib.toLower (lib.fixedWidthString 2 "0" (lib.toHexString n));
+    map (o: lib.fromHexString (lib.substring o 2 clean)) [ 0 2 4 ];
 
   blendHex =
     baseHex: tintHex: ratio:
@@ -59,14 +53,11 @@ let
         let
           b = builtins.elemAt base i;
           t = builtins.elemAt tint i;
+          n = builtins.floor (b + (t - b) * ratio + 0.5);
         in
-        byteToHex (builtins.floor (b + (t - b) * ratio + 0.5));
+        lib.toLower (lib.fixedWidthString 2 "0" (lib.toHexString n));
     in
-    lib.concatMapStrings mix [
-      0
-      1
-      2
-    ];
+    lib.concatMapStrings mix [ 0 1 2 ];
 
   resolvedWidget = {
     width = 680;
@@ -82,63 +73,55 @@ let
   }
   // widget;
 
-  surfaceHex = blendHex pal.background pal.color0 (if isLight then 0.35 else 0.55);
+  surfaceHex = blendHex pal.background pal.color0 (pick 0.35 0.55);
 
   resolvedTheme = {
     fontFamily = "monospace";
-    background = if isLight then "#f2${pal.background}" else "#eb${pal.background}";
+    background = "#${pick "f2" "eb"}${pal.background}";
     surface = "#${surfaceHex}";
-    border = "#${blendHex pal.background pal.color8 (if isLight then 0.45 else 0.55)}";
+    border = "#${blendHex pal.background pal.color8 (pick 0.45 0.55)}";
     foreground = "#${pal.foreground}";
-    muted = if isLight then "#b3${pal.foreground}" else "#a6${pal.foreground}";
+    muted = "#${pick "b3" "a6"}${pal.foreground}";
     accent = "#${pal.accent}";
     pending = "#${pal.color3}";
     saved = "#${pal.color2}";
     error = "#${pal.color1}";
-    selectionBg = "#${blendHex surfaceHex pal.accent (if isLight then 0.18 else 0.22)}";
+    selectionBg = "#${blendHex surfaceHex pal.accent (pick 0.18 0.22)}";
     selectionFg = "#${pal.foreground}";
 
-    diffAddBg = "#${blendHex pal.background pal.color2 (if isLight then 0.14 else 0.16)}";
-    diffAddWordBg = "#${blendHex pal.background pal.color2 (if isLight then 0.28 else 0.34)}";
-    diffAddFg = "#${if isLight then blendHex pal.foreground pal.color2 0.75 else pal.color2}";
-    diffAddText = "#${blendHex pal.foreground pal.color2 (if isLight then 0.55 else 0.65)}";
+    diffAddBg = "#${blendHex pal.background pal.color2 (pick 0.14 0.16)}";
+    diffAddWordBg = "#${blendHex pal.background pal.color2 (pick 0.28 0.34)}";
+    diffAddFg = "#${pick (blendHex pal.foreground pal.color2 0.75) pal.color2}";
+    diffAddText = "#${blendHex pal.foreground pal.color2 (pick 0.55 0.65)}";
 
-    diffDelBg = "#${blendHex pal.background pal.color1 (if isLight then 0.13 else 0.16)}";
-    diffDelWordBg = "#${blendHex pal.background pal.color1 (if isLight then 0.26 else 0.34)}";
-    diffDelFg = "#${if isLight then blendHex pal.foreground pal.color1 0.75 else pal.color1}";
-    diffDelText = "#${blendHex pal.foreground pal.color1 (if isLight then 0.55 else 0.65)}";
+    diffDelBg = "#${blendHex pal.background pal.color1 (pick 0.13 0.16)}";
+    diffDelWordBg = "#${blendHex pal.background pal.color1 (pick 0.26 0.34)}";
+    diffDelFg = "#${pick (blendHex pal.foreground pal.color1 0.75) pal.color1}";
+    diffDelText = "#${blendHex pal.foreground pal.color1 (pick 0.55 0.65)}";
   }
   // theme;
 
-  renderProp =
-    qmlType: propName: val:
-    "    readonly property ${qmlType} ${propName}: ${builtins.toJSON val}";
-
-  stringProps = {
-    inherit (resolvedTheme) fontFamily;
-    defaultDiffMode = resolvedWidget.diffMode;
-  };
-
-  intProps = {
-    inherit fontSize;
-    inherit (resolvedWidget) pillHeight autoCloseMs;
-    widgetWidth = resolvedWidget.width;
-    widgetMinWidth = resolvedWidget.minWidth;
-    widgetMaxHeight = resolvedWidget.maxHeight;
-    cardRadius = resolvedWidget.radius;
-    cardPadding = resolvedWidget.padding;
-  };
-
-  themeColors = removeAttrs resolvedTheme [ "fontFamily" ];
+  renderProps =
+    qmlType:
+    lib.mapAttrsToList (k: v: "    readonly property ${qmlType} ${k}: ${builtins.toJSON v}");
 
   themeLines =
-    (lib.mapAttrsToList (renderProp "string") stringProps)
-    ++ (lib.mapAttrsToList (renderProp "int") intProps)
-    ++ [
-      (renderProp "bool" "autoClose" resolvedWidget.autoClose)
-      (renderProp "real" "borderWidth" resolvedWidget.borderWidth)
-    ]
-    ++ (lib.mapAttrsToList (renderProp "color") themeColors);
+    (renderProps "string" {
+      inherit (resolvedTheme) fontFamily;
+      defaultDiffMode = resolvedWidget.diffMode;
+    })
+    ++ (renderProps "int" {
+      inherit fontSize;
+      inherit (resolvedWidget) pillHeight autoCloseMs;
+      widgetWidth = resolvedWidget.width;
+      widgetMinWidth = resolvedWidget.minWidth;
+      widgetMaxHeight = resolvedWidget.maxHeight;
+      cardRadius = resolvedWidget.radius;
+      cardPadding = resolvedWidget.padding;
+    })
+    ++ (renderProps "bool" { inherit (resolvedWidget) autoClose; })
+    ++ (renderProps "real" { inherit (resolvedWidget) borderWidth; })
+    ++ (renderProps "color" (removeAttrs resolvedTheme [ "fontFamily" ]));
 in
 
 {

@@ -8,6 +8,7 @@ Item {
     id: root
 
     property var rows: []
+    readonly property bool showGutter: rows.some(function(r) { return r.kind !== "context"; })
     property real maxViewHeight: Local.Theme.widgetMaxHeight
 
     implicitHeight: Math.min(Math.max(22, diffColumn.implicitHeight), maxViewHeight)
@@ -25,6 +26,20 @@ Item {
         flick.contentY = 0;
     }
 
+    function ensureRowVisible(index) {
+        const item = rowRepeater.itemAt(index);
+        if (!item) return;
+        const pad = 12;
+        if (item.y < flick.contentY + pad) {
+            flick.contentY = Math.max(0, item.y - pad);
+        } else if (item.y + item.height > flick.contentY + flick.height - pad) {
+            flick.contentY = Math.min(
+                Math.max(0, flick.contentHeight - flick.height),
+                item.y + item.height - flick.height + pad
+            );
+        }
+    }
+
     Flickable {
         id: flick
         anchors.fill: parent
@@ -39,6 +54,7 @@ Item {
             spacing: 2
 
             Repeater {
+                id: rowRepeater
                 model: root.rows
 
                 Rectangle {
@@ -48,6 +64,11 @@ Item {
                     readonly property bool isAdd: modelData.kind === "add"
                     readonly property bool isDel: modelData.kind === "delete"
                     readonly property bool isWord: modelData.kind === "word"
+                    readonly property color accentColor:
+                        isAdd  ? Local.Theme.diffAddFg
+                      : isDel  ? Local.Theme.diffDelFg
+                      : isWord ? Local.Theme.accent
+                      :          Local.Theme.muted
 
                     width: diffColumn.width
                     height: Math.max(20, bodyText.implicitHeight + 6)
@@ -61,17 +82,12 @@ Item {
                         visible: rowBox.isAdd || rowBox.isDel || rowBox.isWord
                         width: 3
                         radius: 1.5
-                        anchors {
-                            top: parent.top
-                            bottom: parent.bottom
-                            left: parent.left
-                        }
-                        color: rowBox.isAdd ? Local.Theme.diffAddFg
-                             : rowBox.isDel ? Local.Theme.diffDelFg
-                             :                Local.Theme.accent
+                        anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
+                        color: rowBox.accentColor
                     }
 
                     Text {
+                        visible: root.showGutter
                         x: 9
                         y: 3
                         width: 12
@@ -79,17 +95,14 @@ Item {
                         font.family: Local.Theme.fontFamily
                         font.pixelSize: Local.Theme.fontSize
                         font.weight: Font.Bold
-                        color: rowBox.isAdd  ? Local.Theme.diffAddFg
-                             : rowBox.isDel  ? Local.Theme.diffDelFg
-                             : rowBox.isWord ? Local.Theme.accent
-                             :                 Local.Theme.muted
+                        color: rowBox.accentColor
                     }
 
                     Text {
                         id: bodyText
-                        x: 23
+                        x: root.showGutter ? 23 : 2
                         y: 3
-                        width: Math.max(40, parent.width - 32)
+                        width: Math.max(40, parent.width - (root.showGutter ? 32 : 4))
                         textFormat: Text.RichText
                         wrapMode: Text.Wrap
                         font.family: Local.Theme.fontFamily

@@ -12,10 +12,6 @@ Row {
 
     readonly property bool isLoading: backend.uiState === "loading"
     readonly property bool isUnchanged: backend.uiState === "unchanged"
-    readonly property color iconColor:
-        isLoading   ? Local.Theme.pending
-      : isUnchanged ? Local.Theme.saved
-      :               Local.Theme.error
 
     spacing: 10
 
@@ -55,7 +51,7 @@ Row {
             text: root.isUnchanged ? "󰄬" : "󰀨"
             font.family: Local.Theme.fontFamily
             font.pixelSize: Local.Theme.fontSize + 3
-            color: root.iconColor
+            color: root.isUnchanged ? Local.Theme.saved : Local.Theme.error
         }
     }
 
@@ -82,18 +78,17 @@ Row {
 
     Local.KeyHints {
         anchors.verticalCenter: parent.verticalCenter
-        items: root.isLoading
-            ? [ { action: "quit", keyLabel: "q", restLabel: "uit" } ]
-            : root.isUnchanged
-            ? [
-                { action: "edit", keyLabel: "e", restLabel: "dit" },
-                { action: "quit", keyLabel: "q", restLabel: "uit" }
-              ]
-            : [
-                { action: "retry", keyLabel: "r", restLabel: "etry" },
-                { action: "edit",  keyLabel: "e", restLabel: "dit" },
-                { action: "quit",  keyLabel: "q", restLabel: "uit" }
-              ]
+        items: {
+            const list = [];
+            if (!root.isLoading && !root.isUnchanged) {
+                list.push({ action: "retry", keyLabel: "r", restLabel: "etry" });
+            }
+            if (!root.isLoading && root.backend.isGrammar) {
+                list.push({ action: "edit", keyLabel: "e", restLabel: "dit" });
+            }
+            list.push({ action: "quit", keyLabel: "q", restLabel: "uit" });
+            return list;
+        }
         onTriggered: function(act) { root.actionRequested(act); }
     }
 }

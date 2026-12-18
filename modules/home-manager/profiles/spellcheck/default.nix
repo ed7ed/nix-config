@@ -45,6 +45,7 @@ let
 
       speakCommand = cfg.speak.command;
       speakArgs = cfg.speak.args;
+      speakFollow = cfg.speak.follow;
 
       translateLanguage = cfg.translate.language;
       translateCommand = cfg.translate.command;
@@ -78,7 +79,11 @@ in
         prompt = mkNullOpt lib.types.str "Prompt instruction override for english spelling and grammar refinement.";
       };
 
-    speak = mkRunnerOpts "Command executed to speak text on `s` (speech is disabled when null)." "Arguments for `speak.command` (`{text}` placeholder or stdin pipe when omitted).";
+    speak =
+      (mkRunnerOpts "Command executed to speak text on `s` (speech is disabled when null)." "Arguments for `speak.command` (`{text}` placeholder or stdin pipe when omitted).")
+      // {
+        follow = mkOpt lib.types.bool true "Highlight spoken words as speech plays.";
+      };
 
     translate =
       (mkRunnerOpts "Optional external translation cli command (`{language}` and `{text}` placeholders supported)." "Arguments for `translate.command` (`{language}` and `{text}` placeholders or stdin pipe when omitted).")

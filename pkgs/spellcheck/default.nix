@@ -22,6 +22,7 @@
   # Optional speech tool (`{text}` placeholder in args or stdin pipe when omitted).
   speakCommand ? null,
   speakArgs ? [ ],
+  speakFollow ? true,
 
   # Optional translation tool (omitted completely when language, command, and prompt are all null).
   translateLanguage ? null,
@@ -101,6 +102,7 @@ let
       temperature = aiTemperature;
     };
     speak = mkRunner speakCommand speakArgs;
+    speak_follow = speakFollow;
     paste = mkRunner pasteCommand pasteArgs;
     actions = {
       grammar = {

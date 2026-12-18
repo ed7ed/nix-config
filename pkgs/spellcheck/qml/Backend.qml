@@ -12,64 +12,98 @@ Item {
     readonly property string workerBin: Quickshell.env("SPELLCHECK_WORKER")
     readonly property var init: JSON.parse(Quickshell.env("SPELLCHECK_SESSION"))
 
-    readonly property var actions: init.actions
-    readonly property bool hasInitialText: init.text.length > 0
-    readonly property bool speakConfigured: init.canSpeak
-    readonly property bool canTranslate: "translate" in actions
+    readonly property string initialMode: init.mode
+    readonly property bool canTranslate: "translate" in init.actions
     readonly property bool canPaste: init.canPaste
 
-    // States: "input" | "loading" | "preview" | "editing" | "unchanged" | "error"
-    property string uiState: hasInitialText ? "loading" : "input"
+    // States: "input" | "loading" | "preview" | "editing" | "unchanged" | "speech" | "error"
+    property string uiState: !init.text ? "input" : initialMode === "speech" ? "speech" : "loading"
     property string previousState: "preview"
-    property string activeAction: "grammar"
-    readonly property string titleText: actions[activeAction].title
-    readonly property bool canSpeak: speakConfigured && activeAction !== "translate"
+    property string activeAction: initialMode === "translate" ? "translate" : "grammar"
+    readonly property bool isGrammar: activeAction === "grammar"
+    readonly property bool isSpeaking: speakProcess.running
+    readonly property bool isBuffering: isSpeaking && !speechReady && isGrammar
+    readonly property bool canSpeak: init.canSpeak && isGrammar
+    readonly property bool isInputting: uiState === "input"
+    readonly property bool isEditing: uiState === "editing"
+    readonly property bool isTextFocused: isInputting || isEditing
+    readonly property bool isSpeechMode:
+        uiState === "speech"
+        || (isInputting && initialMode === "speech")
+        || (isEditing && previousState === "speech")
+    readonly property string titleText: isSpeechMode ? "English speech" : init.actions[activeAction].title
+
     property string diffMode: Local.Theme.defaultDiffMode
-    property string currentPrompt: actions.grammar.prompt
+    property string grammarPrompt: init.actions.grammar.prompt
     property string sourceText: init.text
     property string grammarText: ""
     property string replacementText: ""
     property string errorText: ""
 
+    property bool isPlainView: false
+    property bool speechReady: false
+    property var highlightRange: null
     property int lineChangeCount: 0
     property int wordChangeCount: 0
     property var lineDiffRows: []
     property var wordDiffRows: []
-
     property var queryCache: ({})
-    property var lastPrompts: ({})
 
-    readonly property var diffRows: diffMode === "word" ? wordDiffRows : lineDiffRows
+    readonly property bool showHighlight:
+        isSpeaking && isGrammar && isPlainView && highlightRange !== null
+    readonly property var diffRows: isPlainView
+        ? buildPlainRows(replacementText, showHighlight ? highlightRange : null)
+        : (diffMode === "word" ? wordDiffRows : lineDiffRows)
     readonly property int changeCount: diffMode === "word" ? wordChangeCount : lineChangeCount
+    readonly property bool hasPreviewRows: diffRows.length > 0
 
     property bool closing: false
     property bool committing: false
 
-    readonly property bool showExpandedUnchanged:
-        uiState === "unchanged" && (speakConfigured || canTranslate)
     readonly property bool isCompact:
         uiState === "loading"
         || uiState === "error"
-        || (uiState === "unchanged" && !showExpandedUnchanged)
-    readonly property bool isInputting: uiState === "input"
-    readonly property bool isEditing: uiState === "editing"
-    readonly property bool isTextFocused: isInputting || isEditing
-    readonly property bool hasPreviewRows: diffRows.length > 0
+        || (uiState === "unchanged" && !init.canSpeak && !canTranslate)
 
     signal focusCard()
     signal focusPromptEditor(string prompt)
     signal resetDiffScroll()
+    signal ensureDiffRowVisible(int rowIndex)
 
-    function cacheKey(action, prompt, text) {
-        return action + "\0" + prompt + "\0" + text;
+    function escapeHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/  /g, "&nbsp; ");
     }
 
-    function promptFor(action) {
-        return action in root.lastPrompts ? root.lastPrompts[action] : root.actions[action].prompt;
+    function buildPlainRows(text, hl) {
+        const bg = Local.Theme.selectionBg;
+        const fg = Local.Theme.selectionFg;
+        let offset = 0;
+        return text.split("\n").map(function(line) {
+            const end = offset + line.length;
+            let html;
+            if (hl && hl.start < end && hl.end > offset) {
+                const a = Math.max(0, hl.start - offset);
+                const b = Math.min(line.length, hl.end - offset);
+                html = escapeHtml(line.slice(0, a))
+                    + '<span style="background-color: ' + bg + '; color: ' + fg + ';">'
+                    + escapeHtml(line.slice(a, b)) + "</span>"
+                    + escapeHtml(line.slice(b));
+            } else {
+                html = escapeHtml(line);
+            }
+            offset = end + 1;
+            return { kind: "context", sign: " ", html: html || "&nbsp;" };
+        });
     }
 
-    function textFor(action) {
-        return action === "translate" && root.grammarText ? root.grammarText : root.sourceText;
+    function openSpeech(text) {
+        root.sourceText = text;
+        root.grammarText = text;
+        root.activeAction = "grammar";
+        const payload = { action: "grammar", state: "speech", replacement: text };
+        root.queryCache["grammar\0" + root.grammarPrompt + "\0" + text] = payload;
+        root.applyPayload(payload);
+        root.speak();
     }
 
     function runQuery(targetAction, customPrompt, customText) {
@@ -81,23 +115,21 @@ Item {
         }
 
         const action = targetAction || root.activeAction;
-        const prompt = customPrompt || root.promptFor(action);
-        const text = root.textFor(action);
+        if (customPrompt) root.grammarPrompt = customPrompt;
+        const prompt = action === "grammar" ? root.grammarPrompt : root.init.actions[action].prompt;
+        const text = action === "translate" && root.grammarText ? root.grammarText : root.sourceText;
         root.activeAction = action;
-        root.lastPrompts[action] = prompt;
 
-        const key = root.cacheKey(action, prompt, text);
-        const cached = root.queryCache[key];
-        if (cached) {
-            root.applyPayload(cached);
+        const key = action + "\0" + prompt + "\0" + text;
+        if (root.queryCache[key]) {
+            root.applyPayload(root.queryCache[key]);
             return;
         }
 
         queryProcess.outputBuffer = "";
         queryProcess.pendingKey = key;
         queryProcess.command = [
-            root.workerBin,
-            "query",
+            root.workerBin, "query",
             "--action=" + action,
             "--prompt=" + prompt,
             "--text=" + text
@@ -109,8 +141,6 @@ Item {
 
     function applyPayload(msg) {
         root.activeAction = msg.action;
-        root.currentPrompt = msg.prompt;
-
         if (msg.state === "error") {
             root.errorText = msg.message;
             root.uiState = "error";
@@ -118,18 +148,17 @@ Item {
         }
 
         if (msg.action === "grammar") {
+            if (msg.replacement !== root.grammarText) speakProcess.running = false;
             root.grammarText = msg.replacement;
         }
         root.replacementText = msg.replacement;
 
-        if (msg.state === "unchanged") {
-            root.lineDiffRows = msg.rows;
-            root.wordDiffRows = msg.rows;
-            root.uiState = "unchanged";
-            if (Local.Theme.autoClose) {
-                autoCloseTimer.restart();
-            }
+        if (!msg.rows_line) {
+            root.isPlainView = true;
+            root.uiState = msg.state;
+            if (msg.state === "unchanged" && Local.Theme.autoClose) autoCloseTimer.restart();
         } else {
+            root.isPlainView = false;
             root.lineChangeCount = msg.changes_line;
             root.wordChangeCount = msg.changes_word;
             root.lineDiffRows = msg.rows_line;
@@ -137,7 +166,7 @@ Item {
             root.uiState = "preview";
         }
         root.resetDiffScroll();
-        Qt.callLater(function() { root.focusCard(); });
+        Qt.callLater(root.focusCard);
     }
 
     function toggleDiffMode() {
@@ -145,37 +174,39 @@ Item {
     }
 
     function toggleTranslate() {
-        if (!root.canTranslate || root.closing || root.committing) return;
-        const next = root.activeAction === "translate" ? "grammar" : "translate";
-        root.runQuery(next, "", "");
+        root.runQuery(root.isGrammar ? "translate" : "grammar", "", "");
     }
 
     function speak() {
-        if (!root.canSpeak || root.closing || root.committing || speakProcess.running) return;
+        if (!root.canSpeak) return;
         autoCloseTimer.stop();
+        if (speakProcess.running) {
+            speakProcess.running = false;
+            return;
+        }
+        root.speechReady = false;
+        root.highlightRange = null;
         speakProcess.command = [root.workerBin, "speak", "--text=" + root.replacementText];
         speakProcess.running = true;
     }
 
     function startEditing() {
-        if (root.closing || root.committing || root.uiState === "loading") return;
         autoCloseTimer.stop();
         root.previousState = root.uiState;
         root.uiState = "editing";
-        Qt.callLater(function() { root.focusPromptEditor(root.currentPrompt); });
+        Qt.callLater(function() { root.focusPromptEditor(root.grammarPrompt); });
     }
 
     function cancelEditing() {
         root.uiState = root.previousState;
-        Qt.callLater(function() { root.focusCard(); });
+        Qt.callLater(root.focusCard);
     }
 
     function stage(mode) {
-        if (root.closing || root.committing || root.uiState !== "preview") return;
+        if (root.closing || root.committing) return;
         root.committing = true;
         stageProcess.command = [
-            root.workerBin,
-            "stage",
+            root.workerBin, "stage",
             "--replacement=" + root.replacementText,
             "--mode=" + (root.canPaste ? mode : "copy")
         ];
@@ -184,17 +215,15 @@ Item {
 
     function quit() {
         if (root.closing || root.committing) return;
-        autoCloseTimer.stop();
-        if (queryProcess.running) {
-            queryProcess.running = false;
-        }
         root.closing = true;
+        autoCloseTimer.stop();
+        queryProcess.running = false;
+        speakProcess.running = false;
         quitTimer.restart();
     }
 
     Process {
         id: queryProcess
-        running: false
         property string outputBuffer: ""
         property string pendingKey: ""
 
@@ -204,11 +233,9 @@ Item {
         }
 
         onRunningChanged: {
-            if (!queryProcess.running && !root.closing && root.uiState === "loading") {
-                const msg = JSON.parse(queryProcess.outputBuffer);
-                if (msg.state !== "error") {
-                    root.queryCache[queryProcess.pendingKey] = msg;
-                }
+            if (!running && !root.closing && root.uiState === "loading") {
+                const msg = JSON.parse(outputBuffer);
+                if (msg.state !== "error") root.queryCache[pendingKey] = msg;
                 root.applyPayload(msg);
             }
         }
@@ -216,31 +243,36 @@ Item {
 
     Process {
         id: speakProcess
-        running: false
+
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: function(line) {
+                if (!line) return;
+                root.speechReady = true;
+                if (!root.init.follow) return;
+                const ev = JSON.parse(line);
+                root.highlightRange = ev;
+                root.ensureDiffRowVisible(root.replacementText.slice(0, ev.start).split("\n").length - 1);
+            }
+        }
+
+        onRunningChanged: if (!running) root.highlightRange = null
     }
 
     Process {
         id: stageProcess
-        running: false
-
-        onRunningChanged: {
-            if (!stageProcess.running && root.committing) {
-                Qt.quit();
-            }
-        }
+        onRunningChanged: if (!running && root.committing) Qt.quit()
     }
 
     Timer {
         id: autoCloseTimer
         interval: Local.Theme.autoCloseMs
-        repeat: false
         onTriggered: root.quit()
     }
 
     Timer {
         id: quitTimer
         interval: 190
-        repeat: false
         onTriggered: Qt.quit()
     }
 }
