@@ -9,4 +9,4 @@ else
   notify-send -u low "󰂚    Enabled notifications"
 fi
 
-pkill -RTMIN+10 waybar || true
+qs ipc -c bar call bar refreshDnd >/dev/null 2>&1 || true

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+qs ipc -c bar call bar toggle >/dev/null 2>&1 || exec systemctl --user start bar.service

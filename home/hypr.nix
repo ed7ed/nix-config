@@ -114,6 +114,7 @@ in
   ];
 
   profiles = {
+    bar.enable = true;
     browser.enable = true;
     btop.enable = true;
     dev.enable = true;
@@ -146,7 +147,6 @@ in
     udiskie.enable = true;
     voxtype.enable = true;
     walker.enable = true;
-    waybar.enable = true;
     zk.enable = true;
   };
 

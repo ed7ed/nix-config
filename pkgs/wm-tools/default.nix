@@ -30,6 +30,7 @@ let
     ++ (with pkgs; [
       hyprlock
       procps
+      quickshell
       systemd
     ]);
 in

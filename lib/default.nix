@@ -42,6 +42,7 @@ final: prev: {
       name,
       qmlFiles,
       themeColors ? { },
+      themeInts ? { },
       themeStrings ? { },
     }:
     let
@@ -51,6 +52,7 @@ final: prev: {
 
       themeLines =
         (prev.mapAttrsToList (renderProp "string") themeStrings)
+        ++ (prev.mapAttrsToList (renderProp "int") themeInts)
         ++ (prev.mapAttrsToList (renderProp "color") themeColors);
 
       themeQml = pkgs.writeText "${name}-Theme.qml" ''

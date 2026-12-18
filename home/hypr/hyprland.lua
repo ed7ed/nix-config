@@ -497,7 +497,7 @@ end
 bind("SUPER + SPACE", "Launch apps", app_menu)
 bind("SUPER + K", "Show key bindings", "wm-menu-keybindings")
 bind("XF86Calculator", "Calculator", "gnome-calculator")
-bind("SUPER + SHIFT + SPACE", "Toggle top bar", "wm-toggle-waybar")
+bind("SUPER + SHIFT + SPACE", "Toggle top bar", "wm-toggle-bar")
 
 -- xkbcommon requires lowercase "comma".
 bind("SUPER + comma", "Dismiss last notification", "makoctl dismiss")
