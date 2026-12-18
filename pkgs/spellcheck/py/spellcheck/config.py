@@ -50,7 +50,7 @@ class AppConfig:
             name: ActionSpec(
                 name=name,
                 title=spec["title"],
-                instruction=spec["instruction"],
+                instruction=spec["instruction"].strip(),
                 runner=parse_command(spec["runner"]),
                 language=spec.get("language"),
             )

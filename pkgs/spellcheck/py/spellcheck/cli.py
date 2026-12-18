@@ -8,7 +8,7 @@ import os
 import signal
 import subprocess
 import sys
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from pathlib import Path
 
 from .config import AppConfig, runtime_dir
@@ -40,22 +40,11 @@ def toggle_existing_ui(ui_pid_file: Path) -> bool:
         return False
 
 
-def read_session(rdir: Path) -> SessionData:
-    return SessionData(**json.loads((rdir / "session.json").read_text(encoding="utf-8")))
-
-
-def write_session(rdir: Path, session: SessionData) -> None:
-    (rdir / "session.json").write_text(
-        json.dumps(asdict(session), ensure_ascii=False), encoding="utf-8"
-    )
-
-
 def execute_transform(
     cfg: AppConfig,
     action: ActionSpec,
     instruction: str,
     selection: str,
-    custom_prompt_used: bool,
 ) -> str:
     """Run action-specific cli tool, custom ai cli tool, or default local ollama http."""
     user_prompt = build_user_prompt(instruction, selection)
@@ -67,7 +56,7 @@ def execute_transform(
         "language": action.language or "",
     }
 
-    if action.runner and not custom_prompt_used:
+    if action.runner and instruction == action.instruction:
         return run_transform_command(action.runner, variables, stdin_fallback=selection)
     if cfg.ai.runner:
         return run_transform_command(cfg.ai.runner, variables, stdin_fallback=user_prompt)
@@ -76,25 +65,23 @@ def execute_transform(
 
 def capture_initial_session(cfg: AppConfig) -> SessionData:
     address = get_focused_window(cfg.tools.hyprctl)
-    raw_selection = read_primary_selection(cfg.tools.wl_paste) if address else ""
-    has_selection = bool(raw_selection.strip())
+    selection = read_primary_selection(cfg.tools.wl_paste) if address else ""
     return SessionData(
-        action_name="grammar",
-        text=raw_selection if has_selection else "",
+        text=selection,
         window_address=address or "",
-        can_paste=has_selection and can_paste_to_window(address, cfg.paste),
+        can_paste=bool(selection) and can_paste_to_window(address, cfg.paste),
     )
 
 
-def build_ui_env(cfg: AppConfig, action: ActionSpec, session: SessionData) -> dict[str, str]:
+def build_ui_env(cfg: AppConfig, session: SessionData) -> dict[str, str]:
     init = {
-        "action": action.name,
-        "titles": {name: spec.title for name, spec in cfg.actions.items()},
-        "prompt": action.instruction,
-        "hasText": bool(session.text),
+        "actions": {
+            name: {"title": spec.title, "prompt": spec.instruction}
+            for name, spec in cfg.actions.items()
+        },
+        "text": session.text,
         "canPaste": session.can_paste,
         "canSpeak": cfg.speak is not None,
-        "canTranslate": "translate" in cfg.actions,
     }
     return {**os.environ, "SPELLCHECK_SESSION": json.dumps(init, ensure_ascii=False)}
 
@@ -124,14 +111,12 @@ def cmd_trigger(cfg: AppConfig) -> int:
         return 0
 
     session = capture_initial_session(cfg)
-    action = cfg.actions[session.action_name]
     apply_file = rdir / "apply.json"
     apply_file.unlink(missing_ok=True)
-    write_session(rdir, session)
 
     proc = subprocess.Popen(
         [cfg.tools.quickshell, "-p", cfg.tools.qml_dir],
-        env=build_ui_env(cfg, action, session),
+        env=build_ui_env(cfg, session),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
@@ -152,53 +137,28 @@ def emit_json(payload: dict[str, object]) -> int:
 
 def cmd_query(
     cfg: AppConfig,
-    action_override: str | None,
+    action_name: str,
     custom_prompt: str | None,
-    custom_text: str | None,
+    text: str,
 ) -> int:
-    rdir = runtime_dir()
-    session = read_session(rdir)
-
-    if custom_text or action_override:
-        session = replace(
-            session,
-            text=custom_text or session.text,
-            action_name=action_override or session.action_name,
-        )
-        write_session(rdir, session)
-
-    action = cfg.actions[session.action_name]
-    instruction = custom_prompt or action.instruction
-    base = {"action": action.name, "title": action.title, "prompt": instruction}
+    action = cfg.actions[action_name]
+    instruction = custom_prompt if custom_prompt is not None else action.instruction
+    base = {"action": action.name, "prompt": instruction}
 
     try:
-        raw_reply = execute_transform(
-            cfg=cfg,
-            action=action,
-            instruction=instruction,
-            selection=session.text,
-            custom_prompt_used=bool(custom_prompt),
-        )
+        raw_reply = execute_transform(cfg, action, instruction, text)
     except (LlmError, RunnerError) as exc:
         return emit_json({**base, "state": "error", "message": str(exc)})
 
-    replacement = clean_llm_output(raw_reply, session.text)
-    if action.name == "grammar" and replacement == session.text:
-        context_rows = [
-            asdict(plain_row("context", " ", line))
-            for line in session.text.split("\n")
-        ]
+    replacement = clean_llm_output(raw_reply, text)
+    if action.name == "grammar" and replacement == text:
+        context_rows = [asdict(plain_row("context", " ", line)) for line in text.split("\n")]
         return emit_json(
-            {
-                **base,
-                "state": "unchanged",
-                "replacement": session.text,
-                "rows": context_rows,
-            }
+            {**base, "state": "unchanged", "replacement": text, "rows": context_rows}
         )
 
-    rows_line = build_diff(session.text, replacement, "line", cfg.palette)
-    rows_word = build_diff(session.text, replacement, "word", cfg.palette)
+    rows_line = build_diff(text, replacement, "line", cfg.palette)
+    rows_word = build_diff(text, replacement, "word", cfg.palette)
     return emit_json(
         {
             **base,
@@ -206,7 +166,6 @@ def cmd_query(
             "replacement": replacement,
             "changes_line": count_changed_lines(rows_line),
             "changes_word": count_changed_lines(rows_word),
-            "can_paste": session.can_paste,
             "rows_line": [asdict(row) for row in rows_line],
             "rows_word": [asdict(row) for row in rows_word],
         }
@@ -234,9 +193,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("trigger", help="Capture selection or open input popup")
 
     qry = sub.add_parser("query", help="Run configured transform for active session")
-    qry.add_argument("--action")
+    qry.add_argument("--action", default="grammar")
     qry.add_argument("--prompt")
-    qry.add_argument("--text")
+    qry.add_argument("--text", required=True)
 
     spk = sub.add_parser("speak", help="Send text to configured speech tool")
     spk.add_argument("--text", required=True)

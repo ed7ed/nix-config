@@ -42,7 +42,6 @@ class DiffRow:
 
 @dataclass(frozen=True)
 class SessionData:
-    action_name: str
     text: str
     window_address: str
     can_paste: bool
