@@ -12,14 +12,14 @@ terminal=$(xdg-terminal-exec --print-id)
 
 readarray -t monitors < <(hyprctl monitors -j | jq -r '.[].name')
 for monitor in "${monitors[@]}"; do
-  hyprctl dispatch focusmonitor "$monitor"
+  hyprctl dispatch "hl.dsp.focus({ monitor = \"$monitor\" })"
 
   case "$terminal" in
   *Alacritty*)
-    hyprctl dispatch exec -- alacritty --class=org.wm.screensaver -e wm-screensaver
+    hyprctl dispatch 'hl.dsp.exec_cmd("alacritty --class=org.wm.screensaver -e wm-screensaver")'
     ;;
   *ghostty*)
-    hyprctl dispatch exec -- ghostty --class=org.wm.screensaver --font-size=18 -e wm-screensaver
+    hyprctl dispatch 'hl.dsp.exec_cmd("ghostty --class=org.wm.screensaver --font-size=18 -e wm-screensaver")'
     ;;
   *)
     notify-send -u low "✋  Screensaver only runs in Alacritty or Ghostty"
@@ -27,4 +27,4 @@ for monitor in "${monitors[@]}"; do
   esac
 done
 
-hyprctl dispatch focusmonitor "$focused"
+hyprctl dispatch "hl.dsp.focus({ monitor = \"$focused\" })"

@@ -34,7 +34,7 @@ close_screensavers() {
 
   while IFS= read -r addr; do
     [[ -n "$addr" ]] || continue
-    hyprctl dispatch closewindow "address:$addr" >/dev/null 2>&1 || true
+    hyprctl dispatch "hl.dsp.window.close({ window = \"address:$addr\" })" >/dev/null 2>&1 || true
   done < <(hyprctl clients -j 2>/dev/null | jq -r '.[] | select(.class == "org.wm.screensaver") | .address' 2>/dev/null || true)
 
   while IFS=$'\t' read -r pid pid_file; do
@@ -64,7 +64,8 @@ exit_screensaver() {
   trap - EXIT SIGINT SIGTERM SIGHUP SIGQUIT
 
   rm -f -- "$PID_FILE"
-  hyprctl keyword cursor:invisible false &>/dev/null || true
+  hyprctl eval 'hl.config({ cursor = { invisible = false } })' &>/dev/null ||
+    hyprctl keyword cursor:invisible false &>/dev/null || true
   if [[ -n "$tte_pid" ]]; then
     kill "$tte_pid" 2>/dev/null || true
   fi
@@ -81,7 +82,8 @@ run_screensaver() {
 
   printf '\033]11;rgb:00/00/00\007' # set background color to black
 
-  hyprctl keyword cursor:invisible true &>/dev/null || true
+  hyprctl eval 'hl.config({ cursor = { invisible = true } })' &>/dev/null ||
+    hyprctl keyword cursor:invisible true &>/dev/null || true
 
   while true; do
     tte -i "@logo@" \

@@ -1,25 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ws=$(hyprctl activeworkspace -j | jq -r '.id')
-readarray -t addresses < <(hyprctl clients -j | jq -r --argjson ws "$ws" '.[] | select(.workspace.id == $ws) | .address')
+exec hyprctl eval '
+  local ws = hl.get_active_workspace()
+  if not ws then return end
 
-if ((${#addresses[@]} <= 1)); then
-  exit 0
-fi
+  local orig = hl.get_active_window()
+  local orig_addr = orig and orig.address
 
-for addr in "${addresses[@]}"; do
-  hyprctl dispatch moveoutofgroup "address:$addr"
-done
+  local tiled = {}
+  for _, w in ipairs(ws:get_windows()) do
+    if w.mapped and not w.floating then
+      table.insert(tiled, w)
+    end
+  end
+  if #tiled <= 1 then return end
 
-hyprctl dispatch focuswindow "address:${addresses[0]}"
-hyprctl dispatch togglegroup "address:${addresses[0]}"
+  for _, w in ipairs(tiled) do
+    if w.group then
+      hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+      hl.dispatch(hl.dsp.window.move({ out_of_group = true }))
+    end
+  end
 
-# Bruteforcing the focused window.
-for addr in "${addresses[@]:1}"; do
-  hyprctl dispatch focuswindow "address:$addr"
-  hyprctl dispatch moveintogroup l
-  hyprctl dispatch moveintogroup r
-  hyprctl dispatch moveintogroup d
-  hyprctl dispatch moveintogroup u
-done
+  hl.dispatch(hl.dsp.focus({ window = "address:" .. tiled[1].address }))
+  hl.dispatch(hl.dsp.group.toggle())
+
+  for i = 2, #tiled do
+    local w = tiled[i]
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. w.address }))
+    for _, dir in ipairs({ "l", "r", "d", "u" }) do
+      if w.group then break end
+      hl.dispatch(hl.dsp.window.move({ into_group = dir }))
+    end
+    if not w.group and tiled[1].group then
+      tiled[1].group:add(w)
+    end
+  end
+
+  if orig_addr then
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. orig_addr }))
+  end
+' >/dev/null

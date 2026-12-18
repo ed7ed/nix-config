@@ -11,7 +11,7 @@ let
   agyWrapped = pkgs.writeShellApplication {
     name = "agy";
     text = ''
-      exec ${lib.getExe pkgs.agy} --settings ${./agy/settings.json} "$@"
+      exec ${lib.getExe pkgs.antigravity-cli} --settings ${./agy/settings.json} "$@"
     '';
   };
 in
@@ -25,7 +25,7 @@ in
     profiles.lazysql.enable = true;
 
     nixpkgs.allowedUnfree = [
-      "agy"
+      "antigravity-cli"
       "ngrok"
       "terraform"
       "vagrant"
@@ -127,11 +127,11 @@ in
 
       sessionPath = [
         "$HOME/go/bin"
+        "$HOME/.krew/bin"
       ];
 
       sessionVariables = {
         ERL_AFLAGS = "-kernel shell_history enabled"; # iex history
-        PATH = "$HOME/.krew/bin:$PATH";
       };
     };
 

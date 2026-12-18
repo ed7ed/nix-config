@@ -3,14 +3,22 @@ set -euo pipefail
 
 direction="${1:-forward}"
 
-if (($(hyprctl activewindow -j | jq '.grouped | length') > 1)); then
-  if [[ "$direction" == "forward" ]]; then
-    exec hyprctl dispatch changegroupactive f
-  else
-    exec hyprctl dispatch changegroupactive b
-  fi
-elif [[ "$direction" == "forward" ]]; then
-  exec hyprctl dispatch cyclenext
+if [[ "$direction" == "forward" ]]; then
+  exec hyprctl eval '
+    local active = hl.get_active_window()
+    if active and active.group and active.group.size > 1 then
+      hl.dispatch(hl.dsp.group.next())
+    else
+      hl.dispatch(hl.dsp.window.cycle_next({ next = true }))
+    end
+  ' >/dev/null
 else
-  exec hyprctl dispatch cycleprev
+  exec hyprctl eval '
+    local active = hl.get_active_window()
+    if active and active.group and active.group.size > 1 then
+      hl.dispatch(hl.dsp.group.prev())
+    else
+      hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+    end
+  ' >/dev/null
 fi

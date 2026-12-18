@@ -7,8 +7,10 @@
 
 let
   cfg = config.profiles.laptop;
-  lidMonitorConf = "${config.xdg.configHome}/hypr/lid_monitor.conf";
+  lidMonitorConf = "${config.xdg.configHome}/hypr/lid_monitor.lua";
   scale = config.host.scale;
+  lidHandler = "${pkgs.wm-tools}/bin/wm-lid-handler";
+  toLua = lib.generators.toLua { };
 in
 
 {
@@ -21,17 +23,29 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    wayland.windowManager.hyprland.settings = {
-      source = lib.mkAfter [ lidMonitorConf ];
+    wayland.windowManager.hyprland.extraConfig = lib.mkAfter ''
+      -- Laptop lid switch and internal display state.
+      do
+        local lid_config = loadfile(${toLua lidMonitorConf})
+        if lid_config then
+          lid_config()
+        end
+      end
 
-      bindld = [
-        ", switch:on:Lid Switch, Sleep or disable internal display on lid close, exec, ${pkgs.wm-tools}/bin/wm-lid-handler \"${lidMonitorConf}\" close"
-        ", switch:off:Lid Switch, Enable internal display on lid open, exec, ${pkgs.wm-tools}/bin/wm-lid-handler \"${lidMonitorConf}\" open ${toString scale}"
-      ];
-    };
+      hl.bind(
+        "switch:on:Lid Switch",
+        hl.dsp.exec_cmd(${toLua "${lidHandler} \"${lidMonitorConf}\" close"}),
+        { locked = true, description = "Sleep or disable internal display on lid close" }
+      )
+      hl.bind(
+        "switch:off:Lid Switch",
+        hl.dsp.exec_cmd(${toLua "${lidHandler} \"${lidMonitorConf}\" open ${toString scale}"}),
+        { locked = true, description = "Enable internal display on lid open" }
+      )
+    '';
 
     home.activation.hyprlandLidState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      $DRY_RUN_CMD ${pkgs.wm-tools}/bin/wm-lid-handler "${lidMonitorConf}" init ${toString scale}
+      $DRY_RUN_CMD ${lidHandler} "${lidMonitorConf}" init ${toString scale}
     '';
   };
 }

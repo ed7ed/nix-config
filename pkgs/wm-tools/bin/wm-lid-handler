@@ -25,14 +25,23 @@ internal_monitor() {
   printf '%s\n' "${fallback:-eDP-1}"
 }
 
+lua_scale() {
+  if [[ "$SCALE" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    printf '%s' "$SCALE"
+  else
+    printf '"%s"' "$SCALE"
+  fi
+}
+
 handle_close() {
   local -r sleep_on_close="${1:-false}"
-  local monitor
+  local monitor expr
   monitor="$(internal_monitor)"
 
   if wm-hw-external-monitors; then
-    echo "monitor=$monitor,disable" >"$CONFIG_PATH"
-    hyprctl keyword monitor "$monitor, disable" 2>/dev/null || true
+    expr="hl.monitor({ output = \"$monitor\", disabled = true })"
+    printf '%s\n' "$expr" >"$CONFIG_PATH"
+    hyprctl eval "$expr" 2>/dev/null || hyprctl keyword monitor "$monitor, disable" 2>/dev/null || true
   elif [[ "$sleep_on_close" == "true" ]]; then
     if ! systemctl --user is-active --quiet hypridle.service; then
       wm-system-lock &
@@ -42,10 +51,11 @@ handle_close() {
 }
 
 handle_open() {
-  local monitor
+  local monitor expr
   monitor="$(internal_monitor)"
-  echo "monitor=$monitor,preferred,auto,$SCALE" >"$CONFIG_PATH"
-  hyprctl keyword monitor "$monitor, preferred, auto, $SCALE" 2>/dev/null || true
+  expr="hl.monitor({ output = \"$monitor\", mode = \"preferred\", position = \"auto\", scale = $(lua_scale) })"
+  printf '%s\n' "$expr" >"$CONFIG_PATH"
+  hyprctl eval "$expr" 2>/dev/null || hyprctl keyword monitor "$monitor, preferred, auto, $SCALE" 2>/dev/null || true
 }
 
 case "$ACTION" in

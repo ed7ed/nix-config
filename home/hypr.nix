@@ -21,12 +21,37 @@ let
     text = builtins.readFile ./hypr/sync-session-env.sh;
   };
 
-  envNames = lib.concatStringsSep " " (lib.attrNames config.home.sessionVariables);
+  # hl.env() sets raw environment values without shell expansion, so exclude
+  # PATH and shell-expanded sessionVariables (e.g., Home Manager's TMUX_TMPDIR).
+  isShellExpanded = v: lib.hasInfix "$(" (toString v) || lib.hasInfix "\${" (toString v);
 
-  activationVars = lib.removeAttrs config.home.sessionVariables [ "PATH" ];
+  hyprSessionVars = lib.filterAttrs (
+    n: v: n != "PATH" && !isShellExpanded v
+  ) config.home.sessionVariables;
+
+  hyprExtraEnv = {
+    GDK_SCALE = toString config.host.gdkScale;
+  }
+  // lib.optionalAttrs (config.host.gpu == "nvidia") {
+    GSK_RENDERER = "gl";
+    NVD_BACKEND = "direct";
+    LIBVA_DRIVER_NAME = "nvidia";
+    __GLX_VENDOR_LIBRARY_NAME = "nvidia";
+  };
+
+  hyprEnv = lib.mapAttrs (_: toString) hyprSessionVars // hyprExtraEnv;
+  envNames = lib.concatStringsSep " " (lib.attrNames hyprEnv);
+
+  activationVars = lib.removeAttrs config.home.sessionVariables [ "PATH" ] // hyprExtraEnv;
   activationEnvNames = lib.concatStringsSep " " (lib.attrNames activationVars);
   activationEnvExports = lib.concatStringsSep "\n" (
-    lib.mapAttrsToList (n: v: ''export ${n}="${toString v}"'') activationVars
+    lib.mapAttrsToList (
+      n: v:
+      if isShellExpanded v then
+        ''export ${n}="${toString v}"''
+      else
+        "export ${n}=${lib.escapeShellArg (toString v)}"
+    ) activationVars
   );
 
 in
@@ -127,78 +152,47 @@ in
 
   wayland.windowManager.hyprland =
     let
-      walkerArgs = "--width 644 --maxheight 300 --minheight 300";
-      clipboardMenu = "${lib.getExe pkgs.walker} ${walkerArgs} -m clipboard";
-      appMenu = "${lib.getExe pkgs.walker} ${walkerArgs}";
-      term = "${pkgs.wm-tools}/bin/wm-terminal";
-      osdclient = "${pkgs.swayosd}/bin/swayosd-client --monitor \"$(${pkgs.wm-tools}/bin/wm-monitor-focused)\"";
-      tmux = "${lib.getExe pkgs.tmux}";
+      hyprNixConfig = {
+        accent = "rgb(${colors.accent})";
+        background = "rgb(${colors.background})";
+        inherit scale;
+        keyd_f24_switch = hostName == "woobark";
+        sync_session_env = "${lib.getExe syncSessionEnv} ${envNames}";
+        env = hyprEnv;
+        bins = {
+          gtk_launch = "${pkgs.gtk3}/bin/gtk-launch";
+          linguist = lib.getExe config.profiles.linguist-shell.package;
+          recorder = lib.getExe config.profiles.recorder.package;
+          screenshot = lib.getExe config.profiles.screenshot.package;
+          swayosd_client = "${pkgs.swayosd}/bin/swayosd-client";
+          tmux = lib.getExe pkgs.tmux;
+          walker = lib.getExe pkgs.walker;
+          walker_bookmarks = "${pkgs.walker-tools}/bin/walker-bookmarks-picker";
+          walker_creds = "${pkgs.walker-tools}/bin/walker-creds-clipboard";
+          wm_about = "${pkgs.wm-tools}/bin/wm-launch-about";
+          wm_monitor_focused = "${pkgs.wm-tools}/bin/wm-monitor-focused";
+          wm_terminal = "${pkgs.wm-tools}/bin/wm-terminal";
+          wm_toggle_notifications = "${pkgs.wm-tools}/bin/wm-toggle-notification-silencing";
+        };
+        paths = {
+          bookmarks = toString config.profiles.identity.bookmarks;
+          creds = toString config.profiles.identity.creds;
+        };
+      };
     in
     {
       enable = true;
-      configType = "hyprlang";
+      configType = "lua";
       systemd.enable = false;
 
-      settings = {
-        source = [
-          "${config.xdg.configHome}/hypr/static.conf"
-        ];
+      # Do not ask for screensharing permission everytime.
+      xdph.settings.screencopy.allow_token_by_default = true;
 
-        env = [
-          "GDK_SCALE,${toString config.host.gdkScale}"
-        ]
-        ++ lib.mapAttrsToList (n: v: "${n},${toString v}") config.home.sessionVariables;
+      extraConfig = ''
+        local nix = ${lib.generators.toLua { } hyprNixConfig}
 
-        monitor = [ ",preferred,auto,${toString scale}" ];
-        general."col.active_border" = "rgb(${colors.accent})";
-        group."col.border_active" = "rgb(${colors.accent})";
-
-        exec-once = [
-          "${lib.getExe syncSessionEnv} ${envNames}"
-        ];
-
-        bindd = [
-          "SUPER CTRL, V, Clipboard manager, exec, uwsm-app -- ${clipboardMenu}"
-          "SUPER, SPACE, Launch apps, exec, ${appMenu}"
-          "SUPER SHIFT, COMMA, Dismiss all notifications, exec, ${pkgs.wm-tools}/bin/wm-toggle-notification-silencing"
-          ", PRINT, Screenshot, exec, ${lib.getExe config.profiles.screenshot.package}"
-          "ALT SHIFT, SPACE, Toggle recording, exec, ${lib.getExe config.profiles.recorder.package} toggle"
-          "SUPER ALT, SPACE, Speak text, exec, ${lib.getExe config.profiles.linguist-shell.package} --speech"
-          "SUPER CTRL, SPACE, Check spelling, exec, ${lib.getExe config.profiles.linguist-shell.package}"
-          "SUPER CTRL ALT, SPACE, Translate text, exec, ${lib.getExe config.profiles.linguist-shell.package} --translate"
-          "SUPER, RETURN, Terminal, exec, ${term}"
-          "SUPER ALT, RETURN, Tmux, exec, ${term} -e sh -c \"${tmux} has-session -t default 2>/dev/null || (${tmux} new-session -d -s work); exec ${tmux} new-session -A -s default\""
-          "SUPER CTRL, M, System Monitor, exec, ${pkgs.wm-tools}/bin/wm-launch-about"
-          "SUPER SHIFT, M, Music, exec, ${pkgs.gtk3}/bin/gtk-launch youtubemusic-web"
-          "SUPER SHIFT, G, WhatsApp, exec, ${pkgs.gtk3}/bin/gtk-launch whatsapp-web"
-          "SUPER SHIFT, SLASH, Passwords, exec, ${pkgs.walker-tools}/bin/walker-creds-clipboard '${walkerArgs}' ${config.profiles.identity.creds}"
-          "SUPER SHIFT, U, Bookmarks, exec, ${pkgs.walker-tools}/bin/walker-bookmarks-picker '${walkerArgs}' ${config.profiles.identity.bookmarks}"
-          "SUPER SHIFT, A, Gemini, exec, ${pkgs.gtk3}/bin/gtk-launch gemini-web"
-          "SUPER SHIFT, Y, YouTube, exec, ${pkgs.gtk3}/bin/gtk-launch youtube-web"
-        ]
-        ++ lib.optionals (hostName == "woobark") [
-          # BUG: used in conjunction with keyd daemon to bypass the copilot key issue.
-          ", F24, Switch Keyboard Layout, exec, hyprctl switchxkblayout keyd-virtual-keyboard next"
-        ];
-
-        bindeld = [
-          ",XF86AudioRaiseVolume, Volume up, exec, ${osdclient} --output-volume raise"
-          ",XF86AudioLowerVolume, Volume down, exec, ${osdclient} --output-volume lower"
-          ",XF86AudioMute, Mute, exec, ${osdclient} --output-volume mute-toggle"
-          ",XF86AudioMicMute, Mute microphone, exec, ${osdclient} --input-volume mute-toggle"
-          ",XF86MonBrightnessUp, Brightness up, exec, ${osdclient} --brightness raise"
-          ",XF86MonBrightnessDown, Brightness down, exec, ${osdclient} --brightness lower"
-          ",XF86KbdBrightnessUp, Keyboard brightness up, exec, ${osdclient} --brightness raise --device \"*kbd_backlight\""
-          ",XF86KbdBrightnessDown, Keyboard brightness down, exec, ${osdclient} --brightness lower --device \"*kbd_backlight\""
-        ];
-
-        bindld = [
-          ", XF86AudioNext, Next track, exec, ${osdclient} --playerctl next"
-          ", XF86AudioPause, Pause, exec, ${osdclient} --playerctl play-pause"
-          ", XF86AudioPlay, Play, exec, ${osdclient} --playerctl play-pause"
-          ", XF86AudioPrev, Previous track, exec, ${osdclient} --playerctl previous"
-        ];
-      };
+        ${builtins.readFile ./hypr/hyprland.lua}
+      '';
     };
 
   programs.hyprlock = {
@@ -212,7 +206,7 @@ in
         {
           monitor = "";
           color = "rgba(${lib.hexToRgb colors.background}, 1.0)";
-          path = "${toString wallpaper}";
+          path = "${wallpaper}";
           blur_passes = 3;
         }
       ];
@@ -258,7 +252,7 @@ in
       general = {
         lock_cmd = "wm-system-lock";
         before_sleep_cmd = "loginctl lock-session";
-        after_sleep_cmd = "sleep 1 && hyprctl dispatch dpms on";
+        after_sleep_cmd = "sleep 1 && hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
         inhibit_sleep = 3;
       };
       listener = [
@@ -277,22 +271,11 @@ in
         }
         {
           timeout = 530;
-          on-timeout = "hyprctl dispatch dpms off";
-          on-resume = "hyprctl dispatch dpms on && { brightnessctl -r || true; }";
+          on-timeout = "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'";
+          on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })' && { brightnessctl -r || true; }";
         }
       ];
     };
-  };
-
-  xdg.configFile = {
-    "hypr/static.conf".source = ./hypr/static.conf;
-
-    # Do not ask for screensharing permission everytime.
-    "hypr/xdph.conf".text = ''
-      screencopy {
-          allow_token_by_default = true
-      }
-    '';
   };
 
   systemd.user.services.swaybg = {
@@ -317,5 +300,5 @@ in
 
   programs.home-manager.enable = true;
   systemd.user.startServices = "sd-switch";
-  home.stateVersion = "26.05";
+  home.stateVersion = "27.05";
 }

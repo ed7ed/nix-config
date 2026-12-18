@@ -18,7 +18,7 @@ main() {
   )"
 
   if [[ -n "$window_address" ]]; then
-    hyprctl dispatch focuswindow "address:$window_address"
+    hyprctl dispatch "hl.dsp.focus({ window = \"address:$window_address\" })" >/dev/null
   elif (($# == 1)); then
     exec setsid uwsm-app -- "$window_pattern"
   elif (($# == 2)); then

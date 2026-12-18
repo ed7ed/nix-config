@@ -9,4 +9,4 @@ address=$(
 )
 
 [[ -n "$address" ]] || exit 1
-exec hyprctl dispatch focuswindow "address:$address" >/dev/null
+exec hyprctl dispatch "hl.dsp.focus({ window = \"address:$address\" })" >/dev/null

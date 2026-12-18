@@ -69,7 +69,7 @@ in
       RIPGREP_IGNORE_SEARCH_FILTER = rgIgnoreFilter;
 
       # Used by the "fzf-project" utility.
-      FZF_PROJECTS_ROOT_DIRECTORY = "$HOME";
+      FZF_PROJECTS_ROOT_DIRECTORY = config.home.homeDirectory;
       FZF_PROJECTS_FD_IGNORE_FILTER = lib.concatMapStrings (str: " --exclude '${str}'") rootPatternsExtra;
       FZF_PROJECTS_SEARCH_PATTERN = "^.git$|^.hg$|^.bzr$|^.svn$";
       CLIPBOARD_COPY_COMMAND = "${pkgs.wl-clipboard}/bin/wl-copy";

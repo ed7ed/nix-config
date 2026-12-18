@@ -45,8 +45,11 @@ def get_focused_window(hyprctl: str) -> str | None:
     if not addr or not win["mapped"] or win["hidden"]:
         return None
     mon = next((m for m in monitors if m["focused"]), monitors[0])
-    visible = {mon["activeWorkspace"]["id"], mon["specialWorkspace"]["id"]} - {0}
-    return addr if win["workspace"]["id"] in visible else None
+    visible = {
+        (mon.get("activeWorkspace") or {}).get("id"),
+        (mon.get("specialWorkspace") or {}).get("id"),
+    } - {None, 0}
+    return addr if (win.get("workspace") or {}).get("id") in visible else None
 
 
 def read_primary_selection(wl_paste: str) -> str:
@@ -66,4 +69,18 @@ def paste_into_window(paste_spec: CommandSpec | None, hyprctl: str, address: str
         expanded, _ = expand_args(paste_spec.args, {"address": address})
         run_quiet([paste_spec.command, *expanded])
     else:
-        run_quiet([hyprctl, "dispatch", "sendshortcut", f"SHIFT, Insert, address:{address}"])
+        target = json.dumps(f"address:{address}")
+        lua = (
+            f'hl.dispatch(hl.dsp.send_key_state({{ mods = "SHIFT", key = "Insert", state = "down", window = {target} }})); '
+            f'hl.timer(function() hl.dispatch(hl.dsp.send_key_state({{ mods = "SHIFT", key = "Insert", state = "up", window = {target} }})) end, '
+            f'{{ timeout = 50, type = "oneshot" }})'
+        )
+        res = subprocess.run(
+            [hyprctl, "eval", lua],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=2.0,
+            check=False,
+        )
+        if res.returncode != 0:
+            run_quiet([hyprctl, "dispatch", "sendshortcut", f"SHIFT, Insert, address:{address}"])

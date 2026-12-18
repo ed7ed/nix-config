@@ -1,7 +1,6 @@
 pkgs:
 let
   myPkgs = {
-    agy = pkgs.callPackage ./agy { };
     desktop-apps = pkgs.callPackage ./desktop-apps { inherit (myPkgs) wm-tools; };
     dev-tools = pkgs.callPackage ./dev-tools { };
     erun = pkgs.callPackage ./erun { inherit (myPkgs) beam29; };

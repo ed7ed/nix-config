@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ws=$(hyprctl activeworkspace -j | jq -r '.id')
-readarray -t addresses < <(hyprctl clients -j | jq -r --argjson ws "$ws" '.[] | select(.workspace.id == $ws) | .address')
+exec hyprctl eval '
+  local ws = hl.get_active_workspace()
+  local active = hl.get_active_window()
+  if not ws or not active then return end
 
-if ((${#addresses[@]} <= 1)); then
-  exec hyprctl dispatch moveoutofgroup
-fi
+  for _, w in ipairs(ws:get_windows()) do
+    if w.address ~= active.address then
+      hl.dispatch(hl.dsp.window.close({ window = "address:" .. w.address }))
+    end
+  end
 
-active_address=$(hyprctl activewindow -j | jq -r '.address')
-
-for addr in "${addresses[@]}"; do
-  [[ "$addr" == "$active_address" ]] && continue
-  hyprctl dispatch closewindow "address:$addr"
-done
-
-exec hyprctl dispatch moveoutofgroup
+  if active.group then
+    hl.dispatch(hl.dsp.window.move({ out_of_group = true }))
+  end
+' >/dev/null

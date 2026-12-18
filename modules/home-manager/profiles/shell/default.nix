@@ -32,7 +32,7 @@ in
       QT_QPA_PLATFORM = "wayland;xcb";
       SDL_VIDEODRIVER = "wayland,x11";
       VISUAL = nvimBin;
-      XCOMPOSEFILE = "~/.XCompose";
+      XCOMPOSEFILE = "${config.home.homeDirectory}/.XCompose";
       XDG_CURRENT_DESKTOP = "Hyprland";
       XDG_SESSION_DESKTOP = "Hyprland";
       XDG_SESSION_TYPE = "wayland";
