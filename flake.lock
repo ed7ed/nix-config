@@ -59,11 +59,11 @@
     },
     "obscure": {
       "locked": {
-        "lastModified": 1797342511,
-        "narHash": "sha256-13JIxnyR9sWBL5J0rcePCy0dPG2K4CEfz0W8Zhi9Z6k=",
+        "lastModified": 1797584440,
+        "narHash": "sha256-yftlCHrOxZc3cyHWLEeTcX7kE+RcOtjTsyDmbQbHf0E=",
         "ref": "refs/heads/main",
-        "rev": "b9b43e85d7d254d6f730f8c767a8ee0b58c83210",
-        "revCount": 10,
+        "rev": "00c11cbf5f1567e3ce4ec546d16c884ca173cb5a",
+        "revCount": 13,
         "type": "git",
         "url": "ssh://git@github.com/ed7ed/obscure.git"
       },
