@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cmd="${1:-toggle}"
+route="${2:-}"
+
+case "$cmd" in
+  close)
+    qs ipc -c menu call menu close >/dev/null 2>&1 || true
+    ;;
+  toggle | open)
+    if ! qs ipc -c menu call menu "$cmd" "$route" >/dev/null 2>&1; then
+      systemctl --user start menu.service
+      sleep 0.2
+      qs ipc -c menu call menu open "$route"
+    fi
+    ;;
+esac

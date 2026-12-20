@@ -8,7 +8,6 @@ let
     greetd-nixos = pkgs.callPackage ./greetd-nixos { };
     linguist-shell = pkgs.callPackage ./linguist-shell { };
     nvim-highlight = pkgs.callPackage ./nvim-highlight { };
-    walker-tools = pkgs.callPackage ./walker-tools { };
     wm-tools = pkgs.callPackage ./wm-tools { };
 
     google-cloud-sdk-with-gke = pkgs.google-cloud-sdk.withExtraComponents [

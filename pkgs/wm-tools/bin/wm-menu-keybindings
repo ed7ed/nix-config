@@ -3,7 +3,7 @@ set -euo pipefail
 
 output_keybindings() {
   local keymap bindings
-  keymap="$(xkbcli compile-keymap)"
+  keymap="$(xkbcli compile-keymap </dev/null)"
 
   bindings="$(
     hyprctl -j binds | jq -r '
@@ -63,10 +63,7 @@ main() {
   if [[ "${1:-}" == "--print" || "${1:-}" == "-p" ]]; then
     output_keybindings
   else
-    local monitor_height
-    monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
-    output_keybindings |
-      walker --dmenu -p 'Keybindings' --width 800 --height "$((monitor_height * 40 / 100))"
+    exec wm-menu toggle keybindings
   fi
 }
 

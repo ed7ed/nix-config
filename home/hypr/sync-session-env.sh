@@ -18,7 +18,6 @@ main() {
     xdg-desktop-portal-hyprland.service \
     xdg-desktop-portal-gtk.service \
     xdg-desktop-portal.service || true
-  systemctl --user try-restart elephant.service || true
 }
 
 main "$@"

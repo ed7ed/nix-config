@@ -107,7 +107,6 @@ in
     teams-for-linux
     telegram-desktop
     viber
-    walker-tools
     wl-clipboard
     wm-tools
     yt-dlp
@@ -133,6 +132,7 @@ in
       fontSize = 12;
     };
     mako.enable = true;
+    menu.enable = true;
     mimetypes.enable = true;
     neovim.enable = true;
     recorder.enable = true;
@@ -146,7 +146,6 @@ in
     tts.enable = true;
     udiskie.enable = true;
     voxtype.enable = true;
-    walker.enable = true;
     zk.enable = true;
   };
 
@@ -166,17 +165,10 @@ in
           screenshot = lib.getExe config.profiles.screenshot.package;
           swayosd_client = "${pkgs.swayosd}/bin/swayosd-client";
           tmux = lib.getExe pkgs.tmux;
-          walker = lib.getExe pkgs.walker;
-          walker_bookmarks = "${pkgs.walker-tools}/bin/walker-bookmarks-picker";
-          walker_creds = "${pkgs.walker-tools}/bin/walker-creds-clipboard";
           wm_about = "${pkgs.wm-tools}/bin/wm-launch-about";
           wm_monitor_focused = "${pkgs.wm-tools}/bin/wm-monitor-focused";
           wm_terminal = "${pkgs.wm-tools}/bin/wm-terminal";
           wm_toggle_notifications = "${pkgs.wm-tools}/bin/wm-toggle-notification-silencing";
-        };
-        paths = {
-          bookmarks = toString config.profiles.identity.bookmarks;
-          creds = toString config.profiles.identity.creds;
         };
       };
     in

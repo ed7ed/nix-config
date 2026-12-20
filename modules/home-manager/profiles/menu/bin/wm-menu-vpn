@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+list_vpns() {
+  local script name active
+  [[ -n "${VPN_CONFIG_PATH:-}" && -d "$VPN_CONFIG_PATH" ]] || return 0
+  for script in "$VPN_CONFIG_PATH"/*; do
+    [[ -f "$script" && -x "$script" ]] || continue
+    name="$(basename "$script" .sh)"
+    if "$script" status >/dev/null 2>&1; then active=1; else active=0; fi
+    printf '%s\t%s\t%s\n' "$name" "$script" "$active"
+  done
+}
+
+toggle_vpn() {
+  local script="$1" name
+  name="$(basename "$script" .sh)"
+  if "$script" status >/dev/null 2>&1; then
+    "$script" stop
+    notify-send -u low "VPN" "$name disconnected"
+  else
+    "$script" start
+    notify-send -u low "VPN" "$name connected"
+  fi
+}
+
+case "$1" in
+  list) list_vpns ;;
+  toggle) toggle_vpn "$2" ;;
+esac

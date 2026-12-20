@@ -5,7 +5,7 @@ if wm-screensaver --is-running; then
   exit 0
 fi
 
-walker -q || true
+qs ipc -c menu call menu close >/dev/null 2>&1 || true
 
 focused=$(wm-monitor-focused)
 terminal=$(xdg-terminal-exec --print-id)

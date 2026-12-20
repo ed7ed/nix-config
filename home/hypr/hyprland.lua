@@ -362,7 +362,7 @@ window("^(it\\.catboy\\.ripdrag|ripdrag)$", {
 })
 
 -- Layer rules
-hl.layer_rule({ match = { namespace = "walker" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "wm-menu" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "selection" }, no_anim = true, animation = "none" })
 
 -- Touchpad gestures
@@ -373,9 +373,6 @@ hl.gesture({ fingers = 4, direction = "right", action = function() hl.dispatch(h
 hl.gesture({ fingers = 4, direction = "down", action = "fullscreen" })
 
 -- Command helpers
-local walker_args = "--width 644 --maxheight 300 --minheight 300"
-local app_menu = nix.bins.walker .. " " .. walker_args
-local clipboard_menu = app_menu .. " -m clipboard"
 local osd_client = nix.bins.swayosd_client .. ' --monitor "$(' .. nix.bins.wm_monitor_focused .. ')"'
 local tmux_cmd = nix.bins.wm_terminal
   .. ' -e sh -c "'
@@ -391,7 +388,7 @@ bind("SUPER + A", "Select all", send_shortcut_once("CTRL", "A"))
 bind("SUPER + C", "Universal copy", universal_clipboard("CTRL", "C", "CTRL SHIFT", "C"))
 bind("SUPER + V", "Universal paste", universal_clipboard("CTRL", "V", "CTRL SHIFT", "V"))
 bind("SUPER + X", "Universal cut", send_shortcut_once("CTRL", "X"))
-bind("SUPER + CTRL + V", "Clipboard manager", "uwsm-app -- " .. clipboard_menu)
+bind("SUPER + CTRL + V", "Clipboard manager", "wm-menu toggle clipboard")
 
 -- Window management and tiling
 bind("SUPER + T", "Toggle window floating/tiling", hl.dsp.window.float({ action = "toggle" }))
@@ -494,7 +491,8 @@ for index = 1, 5 do
 end
 
 -- Launcher, utilities, and notifications
-bind("SUPER + SPACE", "Launch apps", app_menu)
+bind("SUPER + SPACE", "Open menu", "wm-menu toggle")
+bind("SUPER + ESCAPE", "System menu", "wm-menu toggle system")
 bind("SUPER + K", "Show key bindings", "wm-menu-keybindings")
 bind("XF86Calculator", "Calculator", "gnome-calculator")
 bind("SUPER + SHIFT + SPACE", "Toggle top bar", "wm-toggle-bar")
@@ -545,10 +543,7 @@ bind("SUPER + SHIFT + ALT + M", "Music TUI", "wm-launch-or-focus-tui cliamp")
 bind("SUPER + SHIFT + G", "WhatsApp", nix.bins.gtk_launch .. " whatsapp-web")
 bind("SUPER + SHIFT + A", "Gemini", nix.bins.gtk_launch .. " gemini-web")
 bind("SUPER + SHIFT + Y", "YouTube", nix.bins.gtk_launch .. " youtube-web")
-bind("SUPER + SHIFT + D", "Docker", "wm-launch-tui lazydocker")
-bind("SUPER + SHIFT + L", "SQL", "wm-launch-tui lazysql")
-bind("SUPER + SHIFT + SLASH", "Passwords", nix.bins.walker_creds .. " '" .. walker_args .. "' " .. nix.paths.creds)
-bind("SUPER + SHIFT + U", "Bookmarks", nix.bins.walker_bookmarks .. " '" .. walker_args .. "' " .. nix.paths.bookmarks)
+bind("SUPER + SHIFT + SLASH", "Passwords", "wm-menu toggle passwords")
 bind("SUPER + SHIFT + CTRL + Q", "Logout", "uwsm stop")
 
 if nix.keyd_f24_switch then

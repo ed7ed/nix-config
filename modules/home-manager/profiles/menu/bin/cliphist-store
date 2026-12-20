@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ "${CLIPBOARD_STATE:-}" == "data" ]] || exit 0
+exec cliphist store

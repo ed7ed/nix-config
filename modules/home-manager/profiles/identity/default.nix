@@ -29,10 +29,16 @@
       description = "Path to the bookmarks file.";
     };
 
-    creds = lib.mkOption {
+    passwords = lib.mkOption {
       type = lib.types.str;
       default = "";
-      description = "Path to the creds file.";
+      description = "Path to the passwords file.";
+    };
+
+    vpnConfigPath = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Path to the directory containing VPN scripts (status|start|stop).";
     };
   };
 }
