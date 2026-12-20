@@ -35,6 +35,7 @@ class DiffPalette:
 @dataclass(frozen=True)
 class ToolPaths:
     hyprctl: str
+    tmux: str
     wl_copy: str
     wl_paste: str
     quickshell: str

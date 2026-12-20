@@ -14,10 +14,12 @@ from .config import AppConfig, runtime_dir
 from .diff import build_diff
 from .transform import TransformError, exec_speak, run_transform
 from .wayland import (
-    get_focused_window,
+    apply_tmux_selection,
+    get_focused_window_info,
     hyprland_active,
     paste_into_window,
     read_primary_selection,
+    read_tmux_selection,
     run_quiet,
 )
 
@@ -40,9 +42,14 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool) -> int:
     if toggle_existing_ui(ui_pid_file):
         return 0
 
-    address = get_focused_window(cfg.tools.hyprctl)
-    text = read_primary_selection(cfg.tools.wl_paste) if address else ""
-    can_paste = bool(text and address and (cfg.paste or hyprland_active()))
+    address, window_pid = get_focused_window_info(cfg.tools.hyprctl)
+    if address:
+        tmux_sel = read_tmux_selection(cfg.tools.tmux, window_pid) if window_pid else None
+        text = tmux_sel.text if tmux_sel else read_primary_selection(cfg.tools.wl_paste)
+    else:
+        tmux_sel = None
+        text = ""
+    can_paste = bool(text and (cfg.paste or hyprland_active()))
 
     apply_file = rdir / "apply.json"
     apply_file.unlink(missing_ok=True)
@@ -73,8 +80,9 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool) -> int:
         apply_file.unlink(missing_ok=True)
         run_quiet([cfg.tools.wl_copy], stdin=staged["replacement"])
         run_quiet([cfg.tools.wl_copy, "--primary", "--clear"])
-        if staged["mode"] == "apply" and can_paste and address and get_focused_window(cfg.tools.hyprctl) == address:
-            paste_into_window(cfg.paste, cfg.tools.hyprctl, address)
+        if staged["mode"] == "apply" and can_paste and address and get_focused_window_info(cfg.tools.hyprctl)[0] == address:
+            if not (tmux_sel and apply_tmux_selection(cfg.tools.tmux, tmux_sel, staged["replacement"])):
+                paste_into_window(cfg.paste, cfg.tools.hyprctl, address)
     return 0
 
 

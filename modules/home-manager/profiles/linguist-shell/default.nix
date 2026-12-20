@@ -39,6 +39,7 @@ let
   configuredPackage = pkgs.linguist-shell.override (
     {
       hyprland = hyprlandPkg;
+      inherit (pkgs) tmux;
 
       aiCommand = cfg.ai.command;
       aiArgs = cfg.ai.args;

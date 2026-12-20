@@ -6,6 +6,7 @@
   quickshell,
   wl-clipboard,
   hyprland ? null,
+  tmux ? null,
 
   # Ai tool settings (uses built-in local ollama http client when command is null).
   aiCommand ? null,
@@ -90,6 +91,7 @@ let
   configJsonText = builtins.toJSON {
     tools = {
       hyprctl = if hyprland != null then lib.getExe' hyprland "hyprctl" else "hyprctl";
+      tmux = if tmux != null then lib.getExe tmux else "tmux";
       wl_copy = lib.getExe' wl-clipboard "wl-copy";
       wl_paste = lib.getExe' wl-clipboard "wl-paste";
       quickshell = lib.getExe quickshell;
