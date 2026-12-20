@@ -70,6 +70,7 @@ let
     autoClose = true;
     autoCloseMs = 1350;
     diffMode = "line";
+    dimBackground = true;
   }
   // widget;
 
@@ -80,6 +81,7 @@ let
     background = "#${pick "f2" "eb"}${pal.background}";
     surface = "#${surfaceHex}";
     border = "#${blendHex pal.background pal.color8 (pick 0.45 0.55)}";
+    scrim = "#${pick "40" "73"}000000";
     foreground = "#${pal.foreground}";
     muted = "#${pick "b3" "a6"}${pal.foreground}";
     accent = "#${pal.accent}";
@@ -119,7 +121,7 @@ let
       cardRadius = resolvedWidget.radius;
       cardPadding = resolvedWidget.padding;
     })
-    ++ (renderProps "bool" { inherit (resolvedWidget) autoClose; })
+    ++ (renderProps "bool" { inherit (resolvedWidget) autoClose dimBackground; })
     ++ (renderProps "real" { inherit (resolvedWidget) borderWidth; })
     ++ (renderProps "color" (removeAttrs resolvedTheme [ "fontFamily" ]));
 in

@@ -115,6 +115,14 @@ ShellRoot {
             onEnsureDiffRowVisible: function(rowIndex) { diffView.ensureRowVisible(rowIndex); }
         }
 
+        Rectangle {
+            anchors.fill: parent
+            color: Local.Theme.scrim
+            visible: Local.Theme.dimBackground
+            opacity: panel.hidden ? 0.0 : (panel.shown ? 1.0 : 0.0)
+            Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+        }
+
         MouseArea {
             anchors.fill: parent
             onClicked: backend.quit()

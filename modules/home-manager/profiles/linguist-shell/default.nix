@@ -105,6 +105,7 @@ in
       padding = mkNullOpt lib.types.int "Popup card inner margin in pixels.";
       autoClose = mkNullOpt lib.types.bool "Automatically close the popup when no changes are needed.";
       autoCloseMs = mkNullOpt lib.types.int "Auto-close delay in milliseconds when no changes are needed.";
+      dimBackground = mkNullOpt lib.types.bool "Dim the rest of the screen while the popup is active.";
       diffMode = mkNullOpt (lib.types.enum [
         "line"
         "word"
@@ -116,6 +117,7 @@ in
       background = mkNullOpt lib.types.str "Popup card background color override.";
       surface = mkNullOpt lib.types.str "Elevated input surface color override.";
       border = mkNullOpt lib.types.str "Subtle divider color override.";
+      scrim = mkNullOpt lib.types.str "Screen dimming overlay color override.";
       foreground = mkNullOpt lib.types.str "Primary text color override.";
       muted = mkNullOpt lib.types.str "Secondary label color override.";
       accent = mkNullOpt lib.types.str "Accent highlight color override.";
