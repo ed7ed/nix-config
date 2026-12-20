@@ -121,6 +121,7 @@ PanelWindow {
         anchors.leftMargin: 4
         anchors.verticalCenter: parent.verticalCenter
         bar: surface
+        online: wifiWidget.online
     }
 
     // Right: tray, keyboard layout, bluetooth, wifi, audio, cpu, battery.
@@ -133,7 +134,7 @@ PanelWindow {
         TrayWidget { bar: surface }
         KeyboardLayout { bar: surface }
         BluetoothWidget { id: bluetoothWidget; bar: surface }
-        WifiWidget { bar: surface }
+        WifiWidget { id: wifiWidget; bar: surface }
         AudioWidget { id: audioWidget; bar: surface }
         CpuWidget { bar: surface }
         BatteryWidget { id: batteryWidget; bar: surface }

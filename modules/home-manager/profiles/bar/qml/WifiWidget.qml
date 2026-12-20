@@ -9,6 +9,7 @@ BarButton {
     property string freqGhz: ""
     property int signalDbm: -100
 
+    readonly property bool online: kind !== "disconnected"
     readonly property var wifiIcons: ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"]
 
     function wifiGlyph(dbm) {

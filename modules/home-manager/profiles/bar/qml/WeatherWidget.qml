@@ -7,11 +7,14 @@ Item {
     id: root
 
     required property PanelWindow bar
+    property bool online: false
     property bool opened: false
     property var report: null
     property string city: Local.Theme.weatherCity
     property string lat: Local.Theme.weatherLat
     property string lon: Local.Theme.weatherLon
+    property int retryAttempt: 0
+    property double lastSuccessMs: 0
 
     readonly property bool hasCoords: lat !== "" && lon !== ""
 
@@ -19,11 +22,36 @@ Item {
     implicitWidth: report !== null ? button.implicitWidth : 0
     implicitHeight: bar.barHeight
 
+    onOnlineChanged: {
+        if (!online)
+            return
+        retryAttempt = 0
+        if (report === null || (Date.now() - lastSuccessMs) >= 60000)
+            refresh()
+    }
+
     function toggle() { if (opened) close(); else open() }
     function open() { opened = true; refresh() }
     function close() { opened = false }
 
+    function clearRetry() {
+        retryTimer.stop()
+        retryAttempt = 0
+    }
+
+    function scheduleRetry() {
+        if (retryTimer.running)
+            return
+        if (!online && report !== null)
+            return
+        const delays = [3000, 6000, 15000, 30000, 60000]
+        retryTimer.interval = delays[Math.min(retryAttempt, delays.length - 1)]
+        retryAttempt++
+        retryTimer.restart()
+    }
+
     function refresh() {
+        retryTimer.stop()
         if (hasCoords) fetchForecast()
         else if (!geoProc.running) geoProc.running = true
     }
@@ -31,6 +59,7 @@ Item {
     function fetchForecast() {
         if (!hasCoords || forecastProc.running)
             return
+        retryTimer.stop()
         const url = "https://api.open-meteo.com/v1/forecast"
             + "?latitude=" + encodeURIComponent(lat)
             + "&longitude=" + encodeURIComponent(lon)
@@ -71,9 +100,19 @@ Item {
         onTriggered: root.refresh()
     }
 
+    Timer {
+        id: retryTimer
+        repeat: false
+        onTriggered: root.refresh()
+    }
+
     Process {
         id: geoProc
         command: ["curl", "-fsS", "--max-time", "6", "https://get.geojs.io/v1/ip/geo.json"]
+        onExited: function(exitCode) {
+            if (exitCode !== 0)
+                root.scheduleRetry()
+        }
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
@@ -84,14 +123,20 @@ Item {
                         root.lon = String(data.longitude)
                         root.city = String(data.city || "")
                         root.fetchForecast()
+                        return
                     }
                 } catch (e) {}
+                root.scheduleRetry()
             }
         }
     }
 
     Process {
         id: forecastProc
+        onExited: function(exitCode) {
+            if (exitCode !== 0)
+                root.scheduleRetry()
+        }
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
@@ -101,7 +146,7 @@ Item {
                     const daily = data.daily
                     const nowInfo = root.wmoInfo(cur.weather_code, cur.is_day === 1)
                     const hm = function(iso) { const i = iso.indexOf("T"); return i !== -1 ? iso.slice(i + 1, i + 6) : "" }
-                    root.report = {
+                    const nextReport = {
                         icon: nowInfo.icon,
                         desc: nowInfo.desc,
                         temp: Math.round(cur.temperature_2m),
@@ -121,7 +166,12 @@ Item {
                             }
                         })
                     }
+                    root.lastSuccessMs = Date.now()
+                    root.clearRetry()
+                    root.report = nextReport
+                    return
                 } catch (e) {}
+                root.scheduleRetry()
             }
         }
     }
