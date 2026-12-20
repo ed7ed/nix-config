@@ -50,8 +50,8 @@ Item {
     property var queryCache: ({})
 
     readonly property bool showHighlight:
-        isSpeaking && isGrammar && isPlainView && highlightRange !== null
-    readonly property var diffRows: isPlainView
+        isSpeaking && isGrammar && highlightRange !== null
+    readonly property var diffRows: (isPlainView || showHighlight)
         ? buildPlainRows(replacementText, showHighlight ? highlightRange : null)
         : (diffMode === "word" ? wordDiffRows : lineDiffRows)
     readonly property int changeCount: diffMode === "word" ? wordChangeCount : lineChangeCount

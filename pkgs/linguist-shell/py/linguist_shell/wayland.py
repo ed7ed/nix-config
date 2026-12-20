@@ -87,11 +87,8 @@ def get_focused_window_info(hyprctl: str) -> tuple[str | None, int | None]:
     if not addr or not win["mapped"] or win["hidden"]:
         return None, None
     mon = next((m for m in monitors if m["focused"]), monitors[0])
-    visible = {
-        (mon.get("activeWorkspace") or {}).get("id"),
-        (mon.get("specialWorkspace") or {}).get("id"),
-    } - {None, 0}
-    if (win.get("workspace") or {}).get("id") not in visible:
+    visible = {mon["activeWorkspace"]["name"], mon["specialWorkspace"]["name"]} - {""}
+    if win["workspace"]["name"] not in visible:
         return None, None
     pid = win["pid"]
     return addr, pid if pid > 0 else None
