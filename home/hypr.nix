@@ -100,6 +100,7 @@ in
     mpv
     nautilus
     obs-studio # record camera and desktop
+    prismlauncher
     qbittorrent
     slack
     speechd # speech-dispatcher for foliate

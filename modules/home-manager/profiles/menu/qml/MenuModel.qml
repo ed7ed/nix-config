@@ -7,6 +7,7 @@ QtObject {
         { id: "vpn", parent: "", submenu: true, icon: "󰖂", label: "VPN", desc: "Toggle VPN tunnels" },
         { id: "network", parent: "", submenu: true, icon: "󰛳", label: "Network", desc: "Wi-Fi and Bluetooth" },
         { id: "dev", parent: "", submenu: true, icon: "󰵮", label: "Dev", desc: "lazydocker and lazysql" },
+        { id: "gaming", parent: "", submenu: true, icon: "󰊗", label: "Gaming", desc: "Prism Launcher and Steam" },
         { id: "system", parent: "", submenu: true, icon: "", label: "System", desc: "About, lock, power" },
         { id: "help", parent: "", submenu: true, icon: "󰋖", label: "Help", desc: "Keybindings and shortcuts" },
 
@@ -15,6 +16,8 @@ QtObject {
 
         { id: "dev.lazydocker", parent: "dev", icon: "", label: "lazydocker", argv: ["wm-launch-tui", "lazydocker"] },
         { id: "dev.lazysql", parent: "dev", icon: "", label: "lazysql", argv: ["wm-launch-tui", "lazysql"] },
+
+        { id: "gaming.prismlauncher", parent: "gaming", icon: "󰍳", label: "Minecraft", desc: "Minecraft", searchText: "minecraft prism launcher", argv: ["prismlauncher"] },
 
         { id: "system.about", parent: "system", icon: "", label: "About", argv: ["wm-launch-about"] },
         { id: "system.lock", parent: "system", icon: "", label: "Lock", argv: ["wm-system-lock"] },
@@ -31,6 +34,7 @@ QtObject {
         "vpn": "VPN",
         "network": "Network",
         "dev": "Dev",
+        "gaming": "Gaming",
         "system": "System",
         "help": "Help",
         "passwords": "Passwords",

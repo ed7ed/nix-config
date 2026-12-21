@@ -14,8 +14,8 @@
   };
 
   nixpkgs.allowedUnfree = [
-    "nvidia-x11"
     "nvidia-settings"
+    "nvidia-x11"
   ];
 
   hardware.graphics = {
