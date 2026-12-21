@@ -36,31 +36,57 @@ def toggle_existing_ui(ui_pid_file: Path) -> bool:
         return False
 
 
-def cmd_trigger(cfg: AppConfig, mode: str, follow: bool) -> int:
+def translate_prompt(language: str, to_english: bool = False) -> str:
+    direction = (
+        f"Translate the following {language} text naturally into english."
+        if to_english
+        else (
+            f"Detect whether the following text is in english or {language}.\n"
+            f"Translate it naturally into the other language (english -> {language}, or {language} -> english)."
+        )
+    )
+    return (
+        f"{direction}\n"
+        "If the input is a single word or short phrase, translate its natural-language meaning "
+        "rather than keeping it as a technical/code identifier.\n"
+        "Preserve formatting and tone."
+    )
+
+
+def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, translate_from: str | None) -> int:
     rdir = runtime_dir()
     ui_pid_file = rdir / "ui.pid"
     if toggle_existing_ui(ui_pid_file):
         return 0
 
-    address, window_pid = get_focused_window_info(cfg.tools.hyprctl)
-    if address:
-        tmux_sel = read_tmux_selection(cfg.tools.tmux, window_pid) if window_pid else None
-        text = tmux_sel.text if tmux_sel else read_primary_selection(cfg.tools.wl_paste)
+    address, tmux_sel, text = "", None, ""
+    actions = {n: {"title": s.title, "prompt": s.instruction} for n, s in cfg.actions.items()}
+    if translate_from:
+        actions["translate"] = {
+            "title": f"Translate ({translate_from} -> english)",
+            "prompt": translate_prompt(translate_from, to_english=True),
+        }
     else:
-        tmux_sel = None
-        text = ""
+        if (tr := cfg.actions.get("translate")) and not tr.instruction and tr.language:
+            actions["translate"]["prompt"] = translate_prompt(tr.language)
+        if (focused := get_focused_window_info(cfg.tools.hyprctl))[0]:
+            address, window_pid = focused
+            tmux_sel = read_tmux_selection(cfg.tools.tmux, window_pid) if window_pid else None
+            text = tmux_sel.text if tmux_sel else read_primary_selection(cfg.tools.wl_paste)
+
     can_paste = bool(text and (cfg.paste or hyprland_active()))
 
     apply_file = rdir / "apply.json"
     apply_file.unlink(missing_ok=True)
 
     init = {
-        "actions": {n: {"title": s.title, "prompt": s.instruction} for n, s in cfg.actions.items()},
+        "actions": actions,
         "mode": mode,
         "follow": follow,
         "text": text,
         "canPaste": can_paste,
         "canSpeak": cfg.speak is not None,
+        "translateToEnglish": bool(translate_from),
     }
     proc = subprocess.Popen(
         [cfg.tools.quickshell, "-p", cfg.tools.qml_dir],
@@ -123,7 +149,13 @@ def cmd_query(cfg: AppConfig, action_name: str, custom_prompt: str | None, text:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="linguist-shell")
     mode_group = parser.add_mutually_exclusive_group()
-    mode_group.add_argument("--translate", action="store_true", help="Open translation directly")
+    mode_group.add_argument(
+        "--translate",
+        nargs="?",
+        const=True,
+        metavar="LANG",
+        help="Open translation directly (pass LANG for empty input -> english)",
+    )
     mode_group.add_argument("--speech", action="store_true", help="Open plain text and speak")
     parser.add_argument(
         "--follow",
@@ -166,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.subcommand == "query":
         return cmd_query(cfg, args.action, args.prompt, args.text)
 
+    translate_from = args.translate if isinstance(args.translate, str) else None
     mode = "translate" if args.translate else "speech" if args.speech else "grammar"
     follow = cfg.speak_follow if args.follow is None else args.follow
-    return cmd_trigger(cfg, mode, follow)
+    return cmd_trigger(cfg, mode, follow, translate_from)

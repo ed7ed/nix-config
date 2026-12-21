@@ -22,8 +22,8 @@ Item {
     property string activeAction: initialMode === "translate" ? "translate" : "grammar"
     readonly property bool isGrammar: activeAction === "grammar"
     readonly property bool isSpeaking: speakProcess.running
-    readonly property bool isBuffering: isSpeaking && !speechReady && isGrammar
-    readonly property bool canSpeak: init.canSpeak && isGrammar
+    readonly property bool canSpeak: init.canSpeak && (isGrammar || init.translateToEnglish)
+    readonly property bool isBuffering: isSpeaking && !speechReady && canSpeak
     readonly property bool isInputting: uiState === "input"
     readonly property bool isEditing: uiState === "editing"
     readonly property bool isTextFocused: isInputting || isEditing
@@ -50,7 +50,7 @@ Item {
     property var queryCache: ({})
 
     readonly property bool showHighlight:
-        isSpeaking && isGrammar && highlightRange !== null
+        isSpeaking && canSpeak && highlightRange !== null
     readonly property var diffRows: (isPlainView || showHighlight)
         ? buildPlainRows(replacementText, showHighlight ? highlightRange : null)
         : (diffMode === "word" ? wordDiffRows : lineDiffRows)

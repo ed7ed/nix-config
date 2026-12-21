@@ -20,29 +20,11 @@ Row {
         height: 16
         anchors.verticalCenter: parent.verticalCenter
 
-        Rectangle {
+        Local.PulseDot {
             visible: root.isLoading
             anchors.centerIn: parent
-            width: 16
-            height: 16
-            radius: 8
-            color: Local.Theme.pending
-
-            SequentialAnimation on opacity {
-                running: root.isLoading
-                loops: Animation.Infinite
-                NumberAnimation { from: 0.45; to: 0.08; duration: 750; easing.type: Easing.InOutSine }
-                NumberAnimation { from: 0.08; to: 0.45; duration: 750; easing.type: Easing.InOutSine }
-            }
-        }
-
-        Rectangle {
-            visible: root.isLoading
-            anchors.centerIn: parent
-            width: 8
-            height: 8
-            radius: 4
-            color: Local.Theme.pending
+            pulsing: root.isLoading
+            size: 16
         }
 
         Text {

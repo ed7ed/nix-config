@@ -67,26 +67,14 @@ let
     CardHeader 1.0 CardHeader.qml
     DiffView 1.0 DiffView.qml
     KeyHints 1.0 KeyHints.qml
+    PulseDot 1.0 PulseDot.qml
     StatusPill 1.0 StatusPill.qml
     TextBoxEditor 1.0 TextBoxEditor.qml
   '';
 
   mkRunner = command: args: if command != null then { inherit command args; } else null;
 
-  effectiveTranslatePrompt =
-    if translatePrompt != null then
-      translatePrompt
-    else if translateLanguage != null then
-      lib.concatStringsSep "\n" [
-        "Detect whether the following text is in english or ${translateLanguage}."
-        "Translate it naturally into the other language (english -> ${translateLanguage}, or ${translateLanguage} -> english)."
-        "If the input is a single word or short phrase, translate its natural-language meaning rather than keeping it as a technical/code identifier."
-        "Preserve formatting and tone."
-      ]
-    else
-      null;
-
-  hasTranslate = translateCommand != null || effectiveTranslatePrompt != null;
+  hasTranslate = translateCommand != null || translateLanguage != null || translatePrompt != null;
 
   configJsonText = builtins.toJSON {
     tools = {
@@ -116,7 +104,7 @@ let
     // lib.optionalAttrs hasTranslate {
       translate = {
         title = if translateLanguage != null then "Translate (${translateLanguage})" else "Translate";
-        instruction = if effectiveTranslatePrompt != null then effectiveTranslatePrompt else "";
+        instruction = if translatePrompt != null then translatePrompt else "";
         language = translateLanguage;
         runner = mkRunner translateCommand translateArgs;
       };

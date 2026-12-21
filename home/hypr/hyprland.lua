@@ -510,6 +510,7 @@ bind("ALT + SPACE", "Toggle dictation", "voxtype record toggle")
 bind("SUPER + ALT + SPACE", "Speak text", nix.bins.linguist .. " --speech")
 bind("SUPER + CTRL + SPACE", "Check spelling", nix.bins.linguist)
 bind("SUPER + CTRL + ALT + SPACE", "Translate text", nix.bins.linguist .. " --translate")
+bind("SUPER + CTRL + SHIFT + SPACE", "Translate ukrainian to english", nix.bins.linguist .. " --translate=ukrainian")
 
 bind("SUPER + CTRL + ALT + T", "Show time", 'notify-send -u low "    $(date +"%A %H:%M  ·  %d %B %Y  ·  Week %V")"')
 bind("SUPER + CTRL + ALT + B", "Show battery remaining", 'notify-send -u low "$(wm-battery-status)"')

@@ -55,36 +55,12 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
 
-        Item {
-            width: 14
-            height: 14
+        Local.PulseDot {
             anchors.verticalCenter: parent.verticalCenter
-
-            Rectangle {
-                visible: root.backend.isBuffering
-                anchors.centerIn: parent
-                width: 14
-                height: 14
-                radius: 7
-                color: Local.Theme.pending
-
-                SequentialAnimation on opacity {
-                    running: root.backend.isBuffering
-                    loops: Animation.Infinite
-                    NumberAnimation { from: 0.45; to: 0.08; duration: 750; easing.type: Easing.InOutSine }
-                    NumberAnimation { from: 0.08; to: 0.45; duration: 750; easing.type: Easing.InOutSine }
-                }
-            }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: 7
-                height: 7
-                radius: 3.5
-                color: root.backend.isBuffering ? Local.Theme.pending
-                     : root.isUnchanged         ? Local.Theme.saved
-                     :                            Local.Theme.accent
-            }
+            pulsing: root.backend.isBuffering
+            color: root.backend.isBuffering ? Local.Theme.pending
+                 : root.isUnchanged         ? Local.Theme.saved
+                 :                            Local.Theme.accent
         }
 
         Text {
@@ -97,9 +73,8 @@ Item {
         }
 
         Text {
-            visible: root.backend.isGrammar
-                && !root.backend.isInputting
-                && (root.backend.isBuffering || (root.backend.hasPreviewRows && !root.backend.isSpeechMode))
+            visible: !root.backend.isInputting
+                && (root.backend.isBuffering || (root.backend.isGrammar && root.backend.hasPreviewRows && !root.backend.isSpeechMode))
             anchors.verticalCenter: parent.verticalCenter
             text: root.backend.isBuffering
                 ? "· buffering..."
