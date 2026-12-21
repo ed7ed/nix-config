@@ -84,7 +84,7 @@ in
     cliamp
     desktop-apps
     discord
-    espeak # speach-module for speechd
+    espeak # speech-module for speechd
     evince
     firefox
     foliate # awz3 books viewer
