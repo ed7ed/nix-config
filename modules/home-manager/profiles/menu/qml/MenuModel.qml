@@ -8,6 +8,7 @@ QtObject {
         { id: "network", parent: "", submenu: true, icon: "󰛳", label: "Network", desc: "Wi-Fi and Bluetooth" },
         { id: "dev", parent: "", submenu: true, icon: "󰵮", label: "Dev", desc: "lazydocker and lazysql" },
         { id: "gaming", parent: "", submenu: true, icon: "󰊗", label: "Gaming", desc: "Prism Launcher and Steam" },
+        { id: "media", parent: "", submenu: true, icon: "", label: "Media", desc: "Recording, dictation, and language tools" },
         { id: "system", parent: "", submenu: true, icon: "", label: "System", desc: "About, lock, power" },
         { id: "help", parent: "", submenu: true, icon: "󰋖", label: "Help", desc: "Keybindings and shortcuts" },
 
@@ -18,6 +19,15 @@ QtObject {
         { id: "dev.lazysql", parent: "dev", icon: "", label: "lazysql", argv: ["wm-launch-tui", "lazysql"] },
 
         { id: "gaming.prismlauncher", parent: "gaming", icon: "󰍳", label: "Minecraft", desc: "Minecraft", searchText: "minecraft prism launcher", argv: ["prismlauncher"] },
+
+        { id: "media.screen-record", parent: "media", icon: "", label: "Screen recording", desc: "OBS Studio", searchText: "obs studio screen record video", argv: ["obs"] },
+        { id: "media.audio-record", parent: "media", icon: "󰑊", label: "Audio recording", desc: "Toggle microphone recording", searchText: "audio record mic voice recorder", argv: ["wm-recorder", "toggle"] },
+        { id: "media.dictation", parent: "media", icon: "󰍬", label: "Dictation", desc: "Toggle voxtype dictation", searchText: "voxtype dictation speech to text voice", argv: ["voxtype", "record", "toggle"] },
+        { id: "media.speak", parent: "media", icon: "", label: "Speak text", desc: "Read selected text aloud", searchText: "linguist tts speak speech read aloud", argv: ["linguist-shell", "--speech"] },
+        { id: "media.spellcheck", parent: "media", icon: "󰓆", label: "Check spelling", desc: "Refine selected english text", searchText: "linguist spellcheck grammar english check", argv: ["linguist-shell"] },
+        { id: "media.translate", parent: "media", icon: "󰗊", label: "Translate text", desc: "Translate selected text", searchText: "linguist translate selection", argv: ["linguist-shell", "--translate"] },
+        { id: "media.translate-uk-en", parent: "media", icon: "󰗊", label: "Translate ukrainian to english", searchText: "linguist translate ukrainian english uk en", argv: ["linguist-shell", "--translate=ukrainian"] },
+        { id: "media.translate-en-uk", parent: "media", icon: "󰗊", label: "Translate english to ukrainian", searchText: "linguist translate english ukrainian en uk", argv: ["linguist-shell", "--translate=english"] },
 
         { id: "system.about", parent: "system", icon: "", label: "About", argv: ["wm-launch-about"] },
         { id: "system.lock", parent: "system", icon: "", label: "Lock", argv: ["wm-system-lock"] },
@@ -35,6 +45,7 @@ QtObject {
         "network": "Network",
         "dev": "Dev",
         "gaming": "Gaming",
+        "media": "Media",
         "system": "System",
         "help": "Help",
         "passwords": "Passwords",
