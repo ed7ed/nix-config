@@ -115,6 +115,7 @@ in
       theme = "nixos";
       themePackages = [
         (inputs.nixos-plymouth-theme.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+          scale = config.host.scale;
         })
       ];
     };
