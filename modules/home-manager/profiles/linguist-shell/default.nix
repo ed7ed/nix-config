@@ -48,7 +48,9 @@ let
       speakArgs = cfg.speak.args;
       speakFollow = cfg.speak.follow;
 
-      translateLanguage = cfg.translate.language;
+      translatePrimary = cfg.translate.primary;
+      translateSecondary = cfg.translate.secondary;
+      translateModels = cfg.translate.models;
       translateCommand = cfg.translate.command;
       translateArgs = cfg.translate.args;
       translatePrompt = cfg.translate.prompt;
@@ -89,7 +91,9 @@ in
     translate =
       (mkRunnerOpts "Optional external translation cli command (`{language}` and `{text}` placeholders supported)." "Arguments for `translate.command` (`{language}` and `{text}` placeholders or stdin pipe when omitted).")
       // {
-        language = mkNullOpt lib.types.str "Target language for bidirectional `english <-> <language>` translation.";
+        primary = mkOpt lib.types.str "english" "Primary language (used for speech and grammar).";
+        secondary = mkNullOpt lib.types.str "Secondary language for `<primary> <-> <secondary>` translation.";
+        models = mkOpt (lib.types.attrsOf lib.types.str) { } "Per-language model overrides when translating into that language (falls back to `ai.model`).";
         prompt = mkNullOpt lib.types.str "Custom prompt override for `ai` translation.";
       };
 

@@ -69,10 +69,10 @@ def run_transform_command(
     return res.stdout
 
 
-def complete_http(cfg: AiConfig, user_prompt: str) -> str:
+def complete_http(cfg: AiConfig, user_prompt: str, model: str) -> str:
     body = json.dumps(
         {
-            "model": cfg.model,
+            "model": model,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
@@ -126,7 +126,13 @@ def clean_output(raw: str, original: str) -> str:
     return f"{text}\n" if original.endswith("\n") and not text.endswith("\n") else text
 
 
-def run_transform(cfg: AppConfig, action: ActionSpec, instruction: str, selection: str) -> str:
+def run_transform(
+    cfg: AppConfig,
+    action: ActionSpec,
+    instruction: str,
+    model: str,
+    selection: str,
+) -> str:
     user_prompt = (
         instruction.replace("{{selection}}", selection)
         if "{{selection}}" in instruction
@@ -137,14 +143,14 @@ def run_transform(cfg: AppConfig, action: ActionSpec, instruction: str, selectio
         "instruction": instruction,
         "prompt": user_prompt,
         "system": SYSTEM_PROMPT,
-        "language": action.language or "",
+        "language": action.secondary,
     }
     if action.runner:
         raw = run_transform_command(action.runner, variables, stdin_fallback=selection)
     elif cfg.ai.runner:
         raw = run_transform_command(cfg.ai.runner, variables, stdin_fallback=user_prompt)
     else:
-        raw = complete_http(cfg.ai, user_prompt)
+        raw = complete_http(cfg.ai, user_prompt, model)
     return clean_output(raw, selection)
 
 

@@ -25,8 +25,10 @@
   speakArgs ? [ ],
   speakFollow ? true,
 
-  # Optional translation tool (omitted completely when language, command, and prompt are all null).
-  translateLanguage ? null,
+  # Optional translation tool (omitted completely when secondary, command, and prompt are all null).
+  translatePrimary ? "english",
+  translateSecondary ? null,
+  translateModels ? { },
   translateCommand ? null,
   translateArgs ? [ ],
   translatePrompt ? null,
@@ -74,7 +76,7 @@ let
 
   mkRunner = command: args: if command != null then { inherit command args; } else null;
 
-  hasTranslate = translateCommand != null || translateLanguage != null || translatePrompt != null;
+  hasTranslate = translateCommand != null || translateSecondary != null || translatePrompt != null;
 
   configJsonText = builtins.toJSON {
     tools = {
@@ -103,9 +105,11 @@ let
     }
     // lib.optionalAttrs hasTranslate {
       translate = {
-        title = if translateLanguage != null then "Translate (${translateLanguage})" else "Translate";
+        title = if translateSecondary != null then "Translate (${translateSecondary})" else "Translate";
         instruction = if translatePrompt != null then translatePrompt else "";
-        language = translateLanguage;
+        primary = translatePrimary;
+        secondary = translateSecondary;
+        models = translateModels;
         runner = mkRunner translateCommand translateArgs;
       };
     };

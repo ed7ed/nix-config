@@ -22,7 +22,7 @@ Item {
     property string activeAction: initialMode === "translate" ? "translate" : "grammar"
     readonly property bool isGrammar: activeAction === "grammar"
     readonly property bool isSpeaking: speakProcess.running
-    readonly property bool canSpeak: init.canSpeak && (isGrammar || init.translateToEnglish)
+    readonly property bool canSpeak: init.actions[activeAction].canSpeak
     readonly property bool isBuffering: isSpeaking && !speechReady && canSpeak
     readonly property bool isInputting: uiState === "input"
     readonly property bool isEditing: uiState === "editing"
@@ -63,7 +63,7 @@ Item {
     readonly property bool isCompact:
         uiState === "loading"
         || uiState === "error"
-        || (uiState === "unchanged" && !init.canSpeak && !canTranslate)
+        || (uiState === "unchanged" && !canSpeak && !canTranslate)
 
     signal focusCard()
     signal focusPromptEditor(string prompt)
@@ -115,8 +115,9 @@ Item {
         }
 
         const action = targetAction || root.activeAction;
+        const spec = root.init.actions[action];
         if (customPrompt) root.grammarPrompt = customPrompt;
-        const prompt = action === "grammar" ? root.grammarPrompt : root.init.actions[action].prompt;
+        const prompt = action === "grammar" ? root.grammarPrompt : spec.prompt;
         const text = action === "translate" && root.grammarText ? root.grammarText : root.sourceText;
         root.activeAction = action;
 
@@ -132,6 +133,7 @@ Item {
             root.workerBin, "query",
             "--action=" + action,
             "--prompt=" + prompt,
+            "--model=" + spec.model,
             "--text=" + text
         ];
         root.uiState = "loading";

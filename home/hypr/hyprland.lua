@@ -495,7 +495,7 @@ bind("SUPER + SPACE", "Open menu", "wm-menu toggle")
 bind("SUPER + ESCAPE", "System menu", "wm-menu toggle system")
 bind("SUPER + K", "Show key bindings", "wm-menu-keybindings")
 bind("XF86Calculator", "Calculator", "gnome-calculator")
-bind("SUPER + SHIFT + SPACE", "Toggle top bar", "wm-toggle-bar")
+bind("SUPER + H", "Toggle top bar", "wm-toggle-bar")
 
 -- xkbcommon requires lowercase "comma".
 bind("SUPER + comma", "Dismiss last notification", "makoctl dismiss")
@@ -510,7 +510,8 @@ bind("ALT + SPACE", "Toggle dictation", "voxtype record toggle")
 bind("SUPER + ALT + SPACE", "Speak text", nix.bins.linguist .. " --speech")
 bind("SUPER + CTRL + SPACE", "Check spelling", nix.bins.linguist)
 bind("SUPER + CTRL + ALT + SPACE", "Translate text", nix.bins.linguist .. " --translate")
-bind("SUPER + CTRL + SHIFT + SPACE", "Translate ukrainian to english", nix.bins.linguist .. " --translate=ukrainian")
+bind("SUPER + SHIFT + SPACE", "Translate ukrainian to english", nix.bins.linguist .. " --translate=ukrainian")
+bind("SUPER + CTRL + SHIFT + SPACE", "Translate english to ukrainian", nix.bins.linguist .. " --translate=english")
 
 bind("SUPER + CTRL + ALT + T", "Show time", 'notify-send -u low "    $(date +"%A %H:%M  ·  %d %B %Y  ·  Week %V")"')
 bind("SUPER + CTRL + ALT + B", "Show battery remaining", 'notify-send -u low "$(wm-battery-status)"')

@@ -36,14 +36,12 @@ def toggle_existing_ui(ui_pid_file: Path) -> bool:
         return False
 
 
-def translate_prompt(language: str, to_english: bool = False) -> str:
+def translate_prompt(src: str, dst: str, bidirectional: bool = False) -> str:
     direction = (
-        f"Translate the following {language} text naturally into english."
-        if to_english
-        else (
-            f"Detect whether the following text is in english or {language}.\n"
-            f"Translate it naturally into the other language (english -> {language}, or {language} -> english)."
-        )
+        f"Detect whether the following text is in {src} or {dst}.\n"
+        f"Translate it naturally into the other language ({src} -> {dst}, or {dst} -> {src})."
+        if bidirectional
+        else f"Translate the following {src} text naturally into {dst}."
     )
     return (
         f"{direction}\n"
@@ -60,15 +58,27 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, translate_from: str | N
         return 0
 
     address, tmux_sel, text = "", None, ""
-    actions = {n: {"title": s.title, "prompt": s.instruction} for n, s in cfg.actions.items()}
+    actions = {
+        name: {
+            "title": spec.title,
+            "prompt": spec.instruction,
+            "model": cfg.ai.model,
+            "canSpeak": cfg.speak is not None and name == "grammar",
+        }
+        for name, spec in cfg.actions.items()
+    }
     if translate_from:
+        tr = cfg.actions["translate"]
+        target = tr.secondary if translate_from == tr.primary else tr.primary
         actions["translate"] = {
-            "title": f"Translate ({translate_from} -> english)",
-            "prompt": translate_prompt(translate_from, to_english=True),
+            "title": f"Translate ({translate_from} -> {target})",
+            "prompt": translate_prompt(translate_from, target),
+            "model": tr.models.get(target, cfg.ai.model),
+            "canSpeak": cfg.speak is not None and target == tr.primary,
         }
     else:
-        if (tr := cfg.actions.get("translate")) and not tr.instruction and tr.language:
-            actions["translate"]["prompt"] = translate_prompt(tr.language)
+        if (tr := cfg.actions.get("translate")) and not tr.instruction and tr.secondary:
+            actions["translate"]["prompt"] = translate_prompt(tr.primary, tr.secondary, bidirectional=True)
         if (focused := get_focused_window_info(cfg.tools.hyprctl))[0]:
             address, window_pid = focused
             tmux_sel = read_tmux_selection(cfg.tools.tmux, window_pid) if window_pid else None
@@ -85,8 +95,6 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, translate_from: str | N
         "follow": follow,
         "text": text,
         "canPaste": can_paste,
-        "canSpeak": cfg.speak is not None,
-        "translateToEnglish": bool(translate_from),
     }
     proc = subprocess.Popen(
         [cfg.tools.quickshell, "-p", cfg.tools.qml_dir],
@@ -117,12 +125,11 @@ def emit_json(payload: dict[str, object]) -> int:
     return 0
 
 
-def cmd_query(cfg: AppConfig, action_name: str, custom_prompt: str | None, text: str) -> int:
+def cmd_query(cfg: AppConfig, action_name: str, prompt: str, model: str, text: str) -> int:
     action = cfg.actions[action_name]
-    instruction = custom_prompt if custom_prompt is not None else action.instruction
     base = {"action": action.name}
     try:
-        replacement = run_transform(cfg, action, instruction, text)
+        replacement = run_transform(cfg, action, prompt, model, text)
     except TransformError as exc:
         return emit_json({**base, "state": "error", "message": str(exc)})
 
@@ -154,7 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="?",
         const=True,
         metavar="LANG",
-        help="Open translation directly (pass LANG for empty input -> english)",
+        help="Open translation directly (pass LANG for empty input translation)",
     )
     mode_group.add_argument("--speech", action="store_true", help="Open plain text and speak")
     parser.add_argument(
@@ -168,7 +175,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     qry = sub.add_parser("query")
     qry.add_argument("--action", default="grammar")
-    qry.add_argument("--prompt")
+    qry.add_argument("--prompt", required=True)
+    qry.add_argument("--model", required=True)
     qry.add_argument("--text", required=True)
 
     spk = sub.add_parser("speak")
@@ -196,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
             exec_speak(cfg.speak, args.text)
         return 0
     if args.subcommand == "query":
-        return cmd_query(cfg, args.action, args.prompt, args.text)
+        return cmd_query(cfg, args.action, args.prompt, args.model, args.text)
 
     translate_from = args.translate if isinstance(args.translate, str) else None
     mode = "translate" if args.translate else "speech" if args.speech else "grammar"

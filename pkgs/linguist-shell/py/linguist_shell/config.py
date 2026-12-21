@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +21,9 @@ class ActionSpec:
     title: str
     instruction: str
     runner: CommandSpec | None = None
-    language: str | None = None
+    primary: str = ""
+    secondary: str = ""
+    models: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -80,7 +82,9 @@ class AppConfig:
                     spec["title"],
                     spec["instruction"].strip(),
                     parse_command(spec["runner"]),
-                    spec.get("language"),
+                    spec.get("primary", ""),
+                    spec.get("secondary") or "",
+                    spec.get("models", {}),
                 )
                 for name, spec in raw["actions"].items()
             },

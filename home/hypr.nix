@@ -128,7 +128,10 @@ in
     linguist-shell = {
       enable = true;
       speak.command = lib.getExe config.profiles.tts.package;
-      translate.language = "ukrainian";
+      translate = {
+        primary = "english";
+        secondary = "ukrainian";
+      };
       widget.autoClose = false;
       fontSize = 12;
     };
