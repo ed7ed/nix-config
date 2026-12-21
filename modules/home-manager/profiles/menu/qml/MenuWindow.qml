@@ -23,7 +23,9 @@ PanelWindow {
     readonly property font smallFont: Qt.font({ family: Local.Theme.fontFamily, pixelSize: Local.Theme.fontSizeSmall })
 
     readonly property var rows: model.visibleRows(route, query, backend.data)
-    readonly property int listHeight: Math.min(Math.max(rows.length, 1) * rowHeight, maxListHeight)
+    readonly property int listHeight: Local.Theme.resize
+        ? Math.min(Math.max(rows.length, 1) * rowHeight, maxListHeight)
+        : maxListHeight
 
     Local.MenuModel { id: model }
     Local.MenuBackend { id: backend }

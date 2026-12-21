@@ -44,6 +44,7 @@ final: prev: {
       themeColors ? { },
       themeInts ? { },
       themeStrings ? { },
+      themeBools ? { },
     }:
     let
       renderProp =
@@ -53,6 +54,7 @@ final: prev: {
       themeLines =
         (prev.mapAttrsToList (renderProp "string") themeStrings)
         ++ (prev.mapAttrsToList (renderProp "int") themeInts)
+        ++ (prev.mapAttrsToList (renderProp "bool") themeBools)
         ++ (prev.mapAttrsToList (renderProp "color") themeColors);
 
       themeQml = pkgs.writeText "${name}-Theme.qml" ''

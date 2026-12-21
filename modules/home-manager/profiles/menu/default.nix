@@ -18,6 +18,9 @@ let
     themeStrings = {
       fontFamily = config.profiles.fonts.mono.name;
     };
+    themeBools = {
+      resize = cfg.resize;
+    };
     themeInts = {
       gapsOut = 10;
       borderWidth = 2;
@@ -90,6 +93,12 @@ in
 {
   options.profiles.menu = {
     enable = lib.mkEnableOption "Enable quickshell launcher and system menu";
+
+    resize = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Auto-resize the menu height based on the number of visible items.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
