@@ -8,6 +8,7 @@
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     obscure.url = "git+ssh://git@github.com/ed7ed/obscure.git";
+    obscure.inputs.nixpkgs.follows = "nixpkgs";
     nixos-plymouth-theme.url = "github:ed7ed/nixos-plymouth-theme/main";
     nixos-plymouth-theme.inputs.nixpkgs.follows = "nixpkgs";
     sops-nix.url = "github:Mic92/sops-nix";
