@@ -58,7 +58,7 @@ let
     };
 
     tokyo-night = {
-      wallpaper = ./backgrounds/1-winding-road.webp;
+      wallpaper = ./backgrounds/0-sunset-lake.webp;
       colorScheme = "dark";
 
       neovim =
