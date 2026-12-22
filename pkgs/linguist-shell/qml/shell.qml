@@ -55,6 +55,7 @@ ShellRoot {
                 "translate":       backend.toggleTranslate,
                 "diff":            backend.toggleDiffMode,
                 "edit":            backend.startEditing,
+                "reset":           backend.reset,
                 "retry":           function() { backend.runQuery("", "", ""); },
                 "check":           textInputEditor.submitCurrent,
                 "input-translate": textInputEditor.submitTranslate,
@@ -78,6 +79,10 @@ ShellRoot {
             }
             if (canAct && backend.canTranslate && matchesKey(event, Qt.Key_T, 28, "е")) {
                 backend.toggleTranslate();
+                return true;
+            }
+            if (canAct && backend.canReset && matchesKey(event, Qt.Key_R, 27, "к")) {
+                backend.reset();
                 return true;
             }
 
@@ -111,6 +116,7 @@ ShellRoot {
             id: backend
             onFocusCard: card.forceActiveFocus()
             onFocusPromptEditor: function(prompt) { promptEditor.activate(prompt); }
+            onFocusTextInput: textInputEditor.activate("")
             onResetDiffScroll: diffView.resetScroll()
             onEnsureDiffRowVisible: function(rowIndex) { diffView.ensureRowVisible(rowIndex); }
         }

@@ -64,6 +64,7 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, translate_from: str | N
             "prompt": spec.instruction,
             "model": cfg.ai.model,
             "canSpeak": cfg.speak is not None and name == "grammar",
+            "canReset": False,
         }
         for name, spec in cfg.actions.items()
     }
@@ -75,6 +76,7 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, translate_from: str | N
             "prompt": translate_prompt(translate_from, target),
             "model": tr.models.get(target, cfg.ai.model),
             "canSpeak": cfg.speak is not None and target == tr.primary,
+            "canReset": True,
         }
     else:
         if (tr := cfg.actions.get("translate")) and not tr.instruction and tr.secondary:

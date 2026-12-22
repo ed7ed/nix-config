@@ -33,6 +33,7 @@ Item {
             if (!root.isReadOnly) list.push(hint("diff", "d", "iff"));
             list.push(hint("edit", "e", "dit"));
         }
+        if (b.canReset) list.push(hint("reset", "r", "eset"));
         list.push(hint("quit", "q", "uit"));
         return list;
     }

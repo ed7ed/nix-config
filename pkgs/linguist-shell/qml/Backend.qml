@@ -23,6 +23,7 @@ Item {
     readonly property bool isGrammar: activeAction === "grammar"
     readonly property bool isSpeaking: speakProcess.running
     readonly property bool canSpeak: init.actions[activeAction].canSpeak
+    readonly property bool canReset: init.actions[activeAction].canReset
     readonly property bool isBuffering: isSpeaking && !speechReady && canSpeak
     readonly property bool isInputting: uiState === "input"
     readonly property bool isEditing: uiState === "editing"
@@ -67,6 +68,7 @@ Item {
 
     signal focusCard()
     signal focusPromptEditor(string prompt)
+    signal focusTextInput()
     signal resetDiffScroll()
     signal ensureDiffRowVisible(int rowIndex)
 
@@ -202,6 +204,29 @@ Item {
     function cancelEditing() {
         root.uiState = root.previousState;
         Qt.callLater(root.focusCard);
+    }
+
+    function reset() {
+        if (!root.canReset) return;
+        autoCloseTimer.stop();
+        root.uiState = "input";
+        queryProcess.running = false;
+        speakProcess.running = false;
+        root.activeAction = "translate";
+        root.sourceText = "";
+        root.grammarText = "";
+        root.replacementText = "";
+        root.errorText = "";
+        root.isPlainView = false;
+        root.speechReady = false;
+        root.highlightRange = null;
+        root.lineChangeCount = 0;
+        root.wordChangeCount = 0;
+        root.lineDiffRows = [];
+        root.wordDiffRows = [];
+        root.queryCache = ({});
+        root.resetDiffScroll();
+        Qt.callLater(root.focusTextInput);
     }
 
     function stage(mode) {
