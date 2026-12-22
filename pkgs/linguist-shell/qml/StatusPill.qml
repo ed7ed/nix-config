@@ -65,7 +65,7 @@ Row {
             if (!root.isLoading && !root.isUnchanged) {
                 list.push({ action: "retry", keyLabel: "r", restLabel: "etry" });
             }
-            if (!root.isLoading && root.backend.isGrammar) {
+            if (!root.isLoading && root.backend.isCheck) {
                 list.push({ action: "edit", keyLabel: "e", restLabel: "dit" });
             }
             list.push({ action: "quit", keyLabel: "q", restLabel: "uit" });

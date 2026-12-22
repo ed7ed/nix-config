@@ -33,7 +33,7 @@ ShellRoot {
                 Qt.callLater(function() { textInputEditor.activate(""); });
             } else {
                 card.forceActiveFocus();
-                if (backend.initialMode === "speech") backend.openSpeech(backend.sourceText);
+                if (backend.initialMode === "speak") backend.openSpeak(backend.sourceText);
                 else backend.runQuery("", "", "");
             }
         }
@@ -72,7 +72,7 @@ ShellRoot {
             }
 
             const state = backend.uiState;
-            const canAct = state === "preview" || state === "unchanged" || state === "speech";
+            const canAct = state === "preview" || state === "unchanged" || state === "speak";
             if (canAct && backend.canSpeak && matchesKey(event, Qt.Key_S, 39, "і")) {
                 backend.speak();
                 return true;
@@ -90,7 +90,7 @@ ShellRoot {
                 const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
                 if (isEnter || matchesKey(event, Qt.Key_A, 38, "ф")) { backend.stage("apply"); return true; }
                 if (matchesKey(event, Qt.Key_Y, 29, "н")) { backend.stage("copy"); return true; }
-                if (backend.isGrammar && matchesKey(event, Qt.Key_D, 40, "в")) { backend.toggleDiffMode(); return true; }
+                if (backend.isCheck && matchesKey(event, Qt.Key_D, 40, "в")) { backend.toggleDiffMode(); return true; }
             }
 
             if (backend.hasPreviewRows) {
@@ -101,7 +101,7 @@ ShellRoot {
                 if (event.key === Qt.Key_PageUp || (ctrl && event.key === Qt.Key_U)) { diffView.pageBy(-0.6); return true; }
             }
 
-            if (state !== "loading" && backend.isGrammar && matchesKey(event, Qt.Key_E, 26, "у")) {
+            if (state !== "loading" && backend.isCheck && matchesKey(event, Qt.Key_E, 26, "у")) {
                 backend.startEditing();
                 return true;
             }
@@ -215,7 +215,7 @@ ShellRoot {
                     maxBoxHeight: 240
                     width: parent.width
                     onSubmitted: function(enteredText) {
-                        if (backend.initialMode === "speech") backend.openSpeech(enteredText);
+                        if (backend.initialMode === "speak") backend.openSpeak(enteredText);
                         else backend.runQuery("", "", enteredText);
                     }
                     onTranslateSubmitted: function(enteredText) { backend.runQuery("translate", "", enteredText); }

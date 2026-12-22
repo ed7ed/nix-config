@@ -2,9 +2,12 @@
   lib,
   colorScheme,
   baseColors,
-  theme,
+  fontFamily,
   fontSize,
-  widget,
+  autoClose,
+  autoCloseMs,
+  dimBackground,
+  diffMode,
 }:
 
 let
@@ -41,7 +44,11 @@ let
     let
       clean = lib.removePrefix "#" hex;
     in
-    map (o: lib.fromHexString (lib.substring o 2 clean)) [ 0 2 4 ];
+    map (o: lib.fromHexString (lib.substring o 2 clean)) [
+      0
+      2
+      4
+    ];
 
   blendHex =
     baseHex: tintHex: ratio:
@@ -57,27 +64,15 @@ let
         in
         lib.toLower (lib.fixedWidthString 2 "0" (lib.toHexString n));
     in
-    lib.concatMapStrings mix [ 0 1 2 ];
-
-  resolvedWidget = {
-    width = 680;
-    minWidth = 480;
-    maxHeight = 400;
-    pillHeight = 42;
-    radius = 12;
-    borderWidth = 1.5;
-    padding = 14;
-    autoClose = true;
-    autoCloseMs = 1350;
-    diffMode = "line";
-    dimBackground = true;
-  }
-  // widget;
+    lib.concatMapStrings mix [
+      0
+      1
+      2
+    ];
 
   surfaceHex = blendHex pal.background pal.color0 (pick 0.35 0.55);
 
   resolvedTheme = {
-    fontFamily = "monospace";
     background = "#${pick "f2" "eb"}${pal.background}";
     surface = "#${surfaceHex}";
     border = "#${blendHex pal.background pal.color8 (pick 0.45 0.55)}";
@@ -100,30 +95,28 @@ let
     diffDelWordBg = "#${blendHex pal.background pal.color1 (pick 0.26 0.34)}";
     diffDelFg = "#${pick (blendHex pal.foreground pal.color1 0.75) pal.color1}";
     diffDelText = "#${blendHex pal.foreground pal.color1 (pick 0.55 0.65)}";
-  }
-  // theme;
+  };
 
   renderProps =
-    qmlType:
-    lib.mapAttrsToList (k: v: "    readonly property ${qmlType} ${k}: ${builtins.toJSON v}");
+    qmlType: lib.mapAttrsToList (k: v: "    readonly property ${qmlType} ${k}: ${builtins.toJSON v}");
 
   themeLines =
     (renderProps "string" {
-      inherit (resolvedTheme) fontFamily;
-      defaultDiffMode = resolvedWidget.diffMode;
+      inherit fontFamily;
+      defaultDiffMode = diffMode;
     })
     ++ (renderProps "int" {
-      inherit fontSize;
-      inherit (resolvedWidget) pillHeight autoCloseMs;
-      widgetWidth = resolvedWidget.width;
-      widgetMinWidth = resolvedWidget.minWidth;
-      widgetMaxHeight = resolvedWidget.maxHeight;
-      cardRadius = resolvedWidget.radius;
-      cardPadding = resolvedWidget.padding;
+      inherit fontSize autoCloseMs;
+      widgetWidth = 680;
+      widgetMinWidth = 480;
+      widgetMaxHeight = 400;
+      pillHeight = 42;
+      cardRadius = 12;
+      cardPadding = 14;
     })
-    ++ (renderProps "bool" { inherit (resolvedWidget) autoClose dimBackground; })
-    ++ (renderProps "real" { inherit (resolvedWidget) borderWidth; })
-    ++ (renderProps "color" (removeAttrs resolvedTheme [ "fontFamily" ]));
+    ++ (renderProps "bool" { inherit autoClose dimBackground; })
+    ++ (renderProps "real" { borderWidth = 1.5; })
+    ++ (renderProps "color" resolvedTheme);
 in
 
 {

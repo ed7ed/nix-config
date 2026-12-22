@@ -1,4 +1,4 @@
-"""Cli orchestration for selection capture, ai/translate/speak tools, and apply."""
+"""Cli orchestration for selection capture, check/speak/translate modes, and apply."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -51,52 +52,80 @@ def translate_prompt(src: str, dst: str, bidirectional: bool = False) -> str:
     )
 
 
-def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, translate_from: str | None) -> int:
+def resolve_translate_direction(cfg: AppConfig, from_lang: str) -> tuple[str, str]:
+    primary = cfg.languages.primary
+    secondary = cfg.languages.secondary
+    if not secondary:
+        raise ValueError("Translation is not configured (secondary language is unset)")
+    needle = from_lang.lower()
+    if needle == primary.lower():
+        return primary, secondary
+    if needle == secondary.lower():
+        return secondary, primary
+    raise ValueError(f"Unknown language '{from_lang}' (expected '{primary}' or '{secondary}')")
+
+
+def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, from_lang: str | None) -> int:
+    primary = cfg.languages.primary
+    secondary = cfg.languages.secondary
+    if mode == "translate" and not secondary:
+        print("linguist-shell: translation is not configured", file=sys.stderr)
+        return 2
+
+    src_dst: tuple[str, str] | None = None
+    if from_lang is not None:
+        try:
+            src_dst = resolve_translate_direction(cfg, from_lang)
+        except ValueError as exc:
+            print(f"linguist-shell: {exc}", file=sys.stderr)
+            return 2
+
     rdir = runtime_dir()
     ui_pid_file = rdir / "ui.pid"
     if toggle_existing_ui(ui_pid_file):
         return 0
 
-    address, tmux_sel, text = "", None, ""
-    actions = {
-        name: {
-            "title": spec.title,
-            "prompt": spec.instruction,
-            "model": cfg.ai.model,
-            "canSpeak": cfg.speak is not None and name == "grammar",
-            "canReset": False,
+    modes: dict[str, dict[str, object]] = {
+        "check": {
+            "title": f"{primary.capitalize()} check",
+            "prompt": cfg.ai.check_prompt,
+            "canSpeak": cfg.speak is not None,
         }
-        for name, spec in cfg.actions.items()
     }
-    if translate_from:
-        tr = cfg.actions["translate"]
-        target = tr.secondary if translate_from == tr.primary else tr.primary
-        actions["translate"] = {
-            "title": f"Translate ({translate_from} -> {target})",
-            "prompt": translate_prompt(translate_from, target),
-            "model": tr.models.get(target, cfg.ai.model),
-            "canSpeak": cfg.speak is not None and target == tr.primary,
-            "canReset": True,
-        }
-    else:
-        if (tr := cfg.actions.get("translate")) and not tr.instruction and tr.secondary:
-            actions["translate"]["prompt"] = translate_prompt(tr.primary, tr.secondary, bidirectional=True)
-        if (focused := get_focused_window_info(cfg.tools.hyprctl))[0]:
-            address, window_pid = focused
-            tmux_sel = read_tmux_selection(cfg.tools.tmux, window_pid) if window_pid else None
-            text = tmux_sel.text if tmux_sel else read_primary_selection(cfg.tools.wl_paste)
+    if secondary:
+        if src_dst:
+            src, dst = src_dst
+            modes["translate"] = {
+                "title": f"Translate ({src} -> {dst})",
+                "prompt": translate_prompt(src, dst),
+                "canSpeak": cfg.speak is not None and dst == primary,
+            }
+        else:
+            modes["translate"] = {
+                "title": f"Translate ({secondary})",
+                "prompt": translate_prompt(primary, secondary, bidirectional=True),
+                "canSpeak": False,
+            }
 
-    can_paste = bool(text and (cfg.paste or hyprland_active()))
+    address, tmux_sel, text = "", None, ""
+    if not src_dst and (focused := get_focused_window_info(cfg.tools.hyprctl))[0]:
+        address, window_pid = focused
+        tmux_sel = read_tmux_selection(cfg.tools.tmux, window_pid) if window_pid else None
+        text = tmux_sel.text if tmux_sel else read_primary_selection(cfg.tools.wl_paste)
+
+    can_paste = bool(text and hyprland_active())
 
     apply_file = rdir / "apply.json"
     apply_file.unlink(missing_ok=True)
 
     init = {
-        "actions": actions,
         "mode": mode,
         "follow": follow,
         "text": text,
         "canPaste": can_paste,
+        "canReset": src_dst is not None,
+        "speakTitle": f"{primary.capitalize()} speech",
+        "modes": modes,
     }
     proc = subprocess.Popen(
         [cfg.tools.quickshell, "-p", cfg.tools.qml_dir],
@@ -118,7 +147,7 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, translate_from: str | N
         run_quiet([cfg.tools.wl_copy, "--primary", "--clear"])
         if staged["mode"] == "apply" and can_paste and address and get_focused_window_info(cfg.tools.hyprctl)[0] == address:
             if not (tmux_sel and apply_tmux_selection(cfg.tools.tmux, tmux_sel, staged["replacement"])):
-                paste_into_window(cfg.paste, cfg.tools.hyprctl, address)
+                paste_into_window(cfg.tools.hyprctl, address)
     return 0
 
 
@@ -127,15 +156,14 @@ def emit_json(payload: dict[str, object]) -> int:
     return 0
 
 
-def cmd_query(cfg: AppConfig, action_name: str, prompt: str, model: str, text: str) -> int:
-    action = cfg.actions[action_name]
-    base = {"action": action.name}
+def cmd_query(cfg: AppConfig, mode: str, prompt: str, text: str) -> int:
+    base = {"mode": mode}
     try:
-        replacement = run_transform(cfg, action, prompt, model, text)
+        replacement = run_transform(cfg.ai, prompt, text)
     except TransformError as exc:
         return emit_json({**base, "state": "error", "message": str(exc)})
 
-    if action.name == "translate":
+    if mode == "translate":
         return emit_json({**base, "state": "preview", "replacement": replacement})
     if replacement == text:
         return emit_json({**base, "state": "unchanged", "replacement": text})
@@ -157,28 +185,35 @@ def cmd_query(cfg: AppConfig, action_name: str, prompt: str, model: str, text: s
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="linguist-shell")
-    mode_group = parser.add_mutually_exclusive_group()
-    mode_group.add_argument(
-        "--translate",
-        nargs="?",
-        const=True,
-        metavar="LANG",
-        help="Open translation directly (pass LANG for empty input translation)",
-    )
-    mode_group.add_argument("--speech", action="store_true", help="Open plain text and speak")
-    parser.add_argument(
+    sub = parser.add_subparsers(dest="command")
+
+    sub.add_parser("check", help="Check spelling and grammar (default)")
+
+    spk = sub.add_parser("speak", help="Open text and read it aloud")
+    spk.add_argument(
         "--follow",
         action=argparse.BooleanOptionalAction,
         default=None,
         help="Highlight spoken words during speech",
     )
 
-    sub = parser.add_subparsers(dest="subcommand")
+    tr = sub.add_parser("translate", help="Translate selection or typed text")
+    tr.add_argument(
+        "--from",
+        dest="from_lang",
+        metavar="LANG",
+        help="Open empty input and translate from LANG into the other configured language",
+    )
+    return parser
+
+
+def build_worker_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="linguist-shell _worker")
+    sub = parser.add_subparsers(dest="worker_cmd", required=True)
 
     qry = sub.add_parser("query")
-    qry.add_argument("--action", default="grammar")
+    qry.add_argument("--mode", choices=("check", "translate"), default="check")
     qry.add_argument("--prompt", required=True)
-    qry.add_argument("--model", required=True)
     qry.add_argument("--text", required=True)
 
     spk = sub.add_parser("speak")
@@ -187,13 +222,12 @@ def build_parser() -> argparse.ArgumentParser:
     stg = sub.add_parser("stage")
     stg.add_argument("--replacement", required=True)
     stg.add_argument("--mode", choices=("apply", "copy"), default="apply")
-
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    if args.subcommand == "stage":
+def run_worker(argv: list[str]) -> int:
+    args = build_worker_parser().parse_args(argv)
+    if args.worker_cmd == "stage":
         (runtime_dir() / "apply.json").write_text(
             json.dumps({"replacement": args.replacement, "mode": args.mode}, ensure_ascii=False),
             encoding="utf-8",
@@ -201,14 +235,22 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     cfg = AppConfig.load()
-    if args.subcommand == "speak":
+    if args.worker_cmd == "speak":
         if cfg.speak:
             exec_speak(cfg.speak, args.text)
         return 0
-    if args.subcommand == "query":
-        return cmd_query(cfg, args.action, args.prompt, args.model, args.text)
+    return cmd_query(cfg, args.mode, args.prompt, args.text)
 
-    translate_from = args.translate if isinstance(args.translate, str) else None
-    mode = "translate" if args.translate else "speech" if args.speech else "grammar"
-    follow = cfg.speak_follow if args.follow is None else args.follow
-    return cmd_trigger(cfg, mode, follow, translate_from)
+
+def main(argv: list[str] | None = None) -> int:
+    raw_argv = sys.argv[1:] if argv is None else argv
+    if raw_argv[:1] == ["_worker"]:
+        return run_worker(raw_argv[1:])
+
+    args = build_parser().parse_args(raw_argv)
+    cfg = AppConfig.load()
+    mode = args.command or "check"
+    from_lang = args.from_lang if mode == "translate" else None
+    default_follow = cfg.speak.follow if cfg.speak else False
+    follow = args.follow if mode == "speak" and args.follow is not None else default_follow
+    return cmd_trigger(cfg, mode, follow, from_lang)

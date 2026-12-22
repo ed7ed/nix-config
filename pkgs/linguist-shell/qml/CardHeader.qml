@@ -11,7 +11,7 @@ Item {
     signal actionTriggered(string action)
 
     readonly property bool isUnchanged: backend.uiState === "unchanged"
-    readonly property bool isReadOnly: isUnchanged || backend.uiState === "speech"
+    readonly property bool isReadOnly: isUnchanged || backend.uiState === "speak"
 
     function hint(action, keyLabel, restLabel) {
         return { action: action, keyLabel: keyLabel, restLabel: restLabel };
@@ -28,8 +28,8 @@ Item {
             }
         }
         if (b.canSpeak) list.push(hint("speak", "s", b.isSpeaking ? "top" : "peak"));
-        if (b.canTranslate) list.push(hint("translate", "t", b.isGrammar ? "ranslate" : "check"));
-        if (b.isGrammar) {
+        if (b.canTranslate) list.push(hint("translate", "t", b.isCheck ? "ranslate" : "check"));
+        if (b.isCheck) {
             if (!root.isReadOnly) list.push(hint("diff", "d", "iff"));
             list.push(hint("edit", "e", "dit"));
         }
@@ -40,7 +40,7 @@ Item {
 
     readonly property var inputHints: {
         const mode = root.backend.initialMode;
-        const submitLabel = mode === "translate" ? " translate" : mode === "speech" ? " speak" : " check";
+        const submitLabel = mode === "translate" ? " translate" : mode === "speak" ? " speak" : " check";
         const list = [hint("check", "enter", submitLabel)];
         if (root.backend.canTranslate && mode !== "translate") {
             list.push(hint("input-translate", "ctrl+t", " translate"));
@@ -75,7 +75,7 @@ Item {
 
         Text {
             visible: !root.backend.isInputting
-                && (root.backend.isBuffering || (root.backend.isGrammar && root.backend.hasPreviewRows && !root.backend.isSpeechMode))
+                && (root.backend.isBuffering || (root.backend.isCheck && root.backend.hasPreviewRows && !root.backend.isSpeakMode))
             anchors.verticalCenter: parent.verticalCenter
             text: root.backend.isBuffering
                 ? "· buffering..."

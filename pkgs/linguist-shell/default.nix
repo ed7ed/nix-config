@@ -8,15 +8,17 @@
   hyprland ? null,
   tmux ? null,
 
-  # Ai tool settings (uses built-in local ollama http client when command is null).
-  aiCommand ? null,
-  aiArgs ? [ ],
+  # Primary language (used for check, speak, and translate) and optional secondary language.
+  primaryLanguage ? "english",
+  secondaryLanguage ? null,
+
+  # Local openai-compatible endpoint settings.
   aiEndpoint ? "http://127.0.0.1:11434/v1/chat/completions",
   aiModel ? "gemma4:12b",
   aiTemperature ? 0.2,
-  aiPrompt ? lib.concatStringsSep "\n" [
-    "Fix spelling, punctuation, and grammar errors in the following english text,"
-    "and refine awkward phrasing so it reads like natural, idiomatic native english"
+  checkPrompt ? lib.concatStringsSep "\n" [
+    "Fix spelling, punctuation, and grammar errors in the following ${primaryLanguage} text,"
+    "and refine awkward phrasing so it reads like natural, idiomatic native ${primaryLanguage}"
     "while keeping the original meaning and tone."
   ],
 
@@ -25,26 +27,15 @@
   speakArgs ? [ ],
   speakFollow ? true,
 
-  # Optional translation tool (omitted completely when secondary, command, and prompt are all null).
-  translatePrimary ? "english",
-  translateSecondary ? null,
-  translateModels ? { },
-  translateCommand ? null,
-  translateArgs ? [ ],
-  translatePrompt ? null,
-
-  # Optional custom paste tool (`{address}` placeholder supported; defaults to hyprctl on hyprland).
-  pasteCommand ? null,
-  pasteArgs ? [ ],
-
-  # Font & popup widget options.
-  fontSize ? 11,
-  widget ? { },
-
-  # Theme polarity and color/font overrides (defaults to tokyo-night dark palette).
+  # Theme polarity, palette, font, and popup behavior.
   colorScheme ? "dark",
   baseColors ? { },
-  theme ? { },
+  fontFamily ? "monospace",
+  fontSize ? 11,
+  autoClose ? true,
+  autoCloseMs ? 1350,
+  dimBackground ? true,
+  diffMode ? "line",
 }:
 
 let
@@ -54,9 +45,12 @@ let
         lib
         colorScheme
         baseColors
-        theme
+        fontFamily
         fontSize
-        widget
+        autoClose
+        autoCloseMs
+        dimBackground
+        diffMode
         ;
     })
     resolvedTheme
@@ -74,10 +68,6 @@ let
     TextBoxEditor 1.0 TextBoxEditor.qml
   '';
 
-  mkRunner = command: args: if command != null then { inherit command args; } else null;
-
-  hasTranslate = translateCommand != null || translateSecondary != null || translatePrompt != null;
-
   configJsonText = builtins.toJSON {
     tools = {
       hyprctl = if hyprland != null then lib.getExe' hyprland "hyprctl" else "hyprctl";
@@ -87,32 +77,25 @@ let
       quickshell = lib.getExe quickshell;
       qml_dir = "${placeholder "out"}/share/linguist-shell/qml";
     };
+    languages = {
+      primary = primaryLanguage;
+      secondary = secondaryLanguage;
+    };
     ai = {
-      runner = mkRunner aiCommand aiArgs;
       endpoint = aiEndpoint;
       model = aiModel;
       temperature = aiTemperature;
+      check_prompt = checkPrompt;
     };
-    speak = mkRunner speakCommand speakArgs;
-    speak_follow = speakFollow;
-    paste = mkRunner pasteCommand pasteArgs;
-    actions = {
-      grammar = {
-        title = "English check";
-        instruction = aiPrompt;
-        runner = null;
-      };
-    }
-    // lib.optionalAttrs hasTranslate {
-      translate = {
-        title = if translateSecondary != null then "Translate (${translateSecondary})" else "Translate";
-        instruction = if translatePrompt != null then translatePrompt else "";
-        primary = translatePrimary;
-        secondary = translateSecondary;
-        models = translateModels;
-        runner = mkRunner translateCommand translateArgs;
-      };
-    };
+    speak =
+      if speakCommand != null then
+        {
+          command = speakCommand;
+          args = speakArgs;
+          follow = speakFollow;
+        }
+      else
+        null;
     palette = {
       add_fg = resolvedTheme.diffAddFg;
       add_word_bg = resolvedTheme.diffAddWordBg;
@@ -161,7 +144,7 @@ stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Wayland quickshell popup for ai english refinement, diffs, tts, and translation.";
+    description = "Wayland quickshell popup for ai text refinement, diffs, tts, and translation.";
     mainProgram = "linguist-shell";
     platforms = lib.platforms.linux;
   };

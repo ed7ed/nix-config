@@ -13,31 +13,31 @@ Item {
     readonly property var init: JSON.parse(Quickshell.env("LINGUIST_SHELL_SESSION"))
 
     readonly property string initialMode: init.mode
-    readonly property bool canTranslate: "translate" in init.actions
+    readonly property bool canTranslate: "translate" in init.modes
     readonly property bool canPaste: init.canPaste
 
-    // States: "input" | "loading" | "preview" | "editing" | "unchanged" | "speech" | "error"
-    property string uiState: !init.text ? "input" : initialMode === "speech" ? "speech" : "loading"
+    // States: "input" | "loading" | "preview" | "editing" | "unchanged" | "speak" | "error"
+    property string uiState: !init.text ? "input" : initialMode === "speak" ? "speak" : "loading"
     property string previousState: "preview"
-    property string activeAction: initialMode === "translate" ? "translate" : "grammar"
-    readonly property bool isGrammar: activeAction === "grammar"
+    property string activeMode: initialMode === "translate" ? "translate" : "check"
+    readonly property bool isCheck: activeMode === "check"
     readonly property bool isSpeaking: speakProcess.running
-    readonly property bool canSpeak: init.actions[activeAction].canSpeak
-    readonly property bool canReset: init.actions[activeAction].canReset
+    readonly property bool canSpeak: init.modes[activeMode].canSpeak
+    readonly property bool canReset: init.canReset && activeMode === "translate"
     readonly property bool isBuffering: isSpeaking && !speechReady && canSpeak
     readonly property bool isInputting: uiState === "input"
     readonly property bool isEditing: uiState === "editing"
     readonly property bool isTextFocused: isInputting || isEditing
-    readonly property bool isSpeechMode:
-        uiState === "speech"
-        || (isInputting && initialMode === "speech")
-        || (isEditing && previousState === "speech")
-    readonly property string titleText: isSpeechMode ? "English speech" : init.actions[activeAction].title
+    readonly property bool isSpeakMode:
+        uiState === "speak"
+        || (isInputting && initialMode === "speak")
+        || (isEditing && previousState === "speak")
+    readonly property string titleText: isSpeakMode ? init.speakTitle : init.modes[activeMode].title
 
     property string diffMode: Local.Theme.defaultDiffMode
-    property string grammarPrompt: init.actions.grammar.prompt
+    property string checkPrompt: init.modes.check.prompt
     property string sourceText: init.text
-    property string grammarText: ""
+    property string checkedText: ""
     property string replacementText: ""
     property string errorText: ""
 
@@ -98,32 +98,32 @@ Item {
         });
     }
 
-    function openSpeech(text) {
+    function openSpeak(text) {
         root.sourceText = text;
-        root.grammarText = text;
-        root.activeAction = "grammar";
-        const payload = { action: "grammar", state: "speech", replacement: text };
-        root.queryCache["grammar\0" + root.grammarPrompt + "\0" + text] = payload;
+        root.checkedText = text;
+        root.activeMode = "check";
+        const payload = { mode: "check", state: "speak", replacement: text };
+        root.queryCache["check\0" + root.checkPrompt + "\0" + text] = payload;
         root.applyPayload(payload);
         root.speak();
     }
 
-    function runQuery(targetAction, customPrompt, customText) {
+    function runQuery(targetMode, customPrompt, customText) {
         autoCloseTimer.stop();
         if (customText) {
             root.sourceText = customText;
-            root.grammarText = "";
+            root.checkedText = "";
             root.queryCache = ({});
         }
 
-        const action = targetAction || root.activeAction;
-        const spec = root.init.actions[action];
-        if (customPrompt) root.grammarPrompt = customPrompt;
-        const prompt = action === "grammar" ? root.grammarPrompt : spec.prompt;
-        const text = action === "translate" && root.grammarText ? root.grammarText : root.sourceText;
-        root.activeAction = action;
+        const mode = targetMode || root.activeMode;
+        const spec = root.init.modes[mode];
+        if (customPrompt) root.checkPrompt = customPrompt;
+        const prompt = mode === "check" ? root.checkPrompt : spec.prompt;
+        const text = mode === "translate" && root.checkedText ? root.checkedText : root.sourceText;
+        root.activeMode = mode;
 
-        const key = action + "\0" + prompt + "\0" + text;
+        const key = mode + "\0" + prompt + "\0" + text;
         if (root.queryCache[key]) {
             root.applyPayload(root.queryCache[key]);
             return;
@@ -132,10 +132,9 @@ Item {
         queryProcess.outputBuffer = "";
         queryProcess.pendingKey = key;
         queryProcess.command = [
-            root.workerBin, "query",
-            "--action=" + action,
+            root.workerBin, "_worker", "query",
+            "--mode=" + mode,
             "--prompt=" + prompt,
-            "--model=" + spec.model,
             "--text=" + text
         ];
         root.uiState = "loading";
@@ -144,16 +143,16 @@ Item {
     }
 
     function applyPayload(msg) {
-        root.activeAction = msg.action;
+        root.activeMode = msg.mode;
         if (msg.state === "error") {
             root.errorText = msg.message;
             root.uiState = "error";
             return;
         }
 
-        if (msg.action === "grammar") {
-            if (msg.replacement !== root.grammarText) speakProcess.running = false;
-            root.grammarText = msg.replacement;
+        if (msg.mode === "check") {
+            if (msg.replacement !== root.checkedText) speakProcess.running = false;
+            root.checkedText = msg.replacement;
         }
         root.replacementText = msg.replacement;
 
@@ -178,7 +177,7 @@ Item {
     }
 
     function toggleTranslate() {
-        root.runQuery(root.isGrammar ? "translate" : "grammar", "", "");
+        root.runQuery(root.isCheck ? "translate" : "check", "", "");
     }
 
     function speak() {
@@ -190,7 +189,7 @@ Item {
         }
         root.speechReady = false;
         root.highlightRange = null;
-        speakProcess.command = [root.workerBin, "speak", "--text=" + root.replacementText];
+        speakProcess.command = [root.workerBin, "_worker", "speak", "--text=" + root.replacementText];
         speakProcess.running = true;
     }
 
@@ -198,7 +197,7 @@ Item {
         autoCloseTimer.stop();
         root.previousState = root.uiState;
         root.uiState = "editing";
-        Qt.callLater(function() { root.focusPromptEditor(root.grammarPrompt); });
+        Qt.callLater(function() { root.focusPromptEditor(root.checkPrompt); });
     }
 
     function cancelEditing() {
@@ -212,9 +211,9 @@ Item {
         root.uiState = "input";
         queryProcess.running = false;
         speakProcess.running = false;
-        root.activeAction = "translate";
+        root.activeMode = "translate";
         root.sourceText = "";
-        root.grammarText = "";
+        root.checkedText = "";
         root.replacementText = "";
         root.errorText = "";
         root.isPlainView = false;
@@ -233,7 +232,7 @@ Item {
         if (root.closing || root.committing) return;
         root.committing = true;
         stageProcess.command = [
-            root.workerBin, "stage",
+            root.workerBin, "_worker", "stage",
             "--replacement=" + root.replacementText,
             "--mode=" + (root.canPaste ? mode : "copy")
         ];

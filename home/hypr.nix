@@ -127,13 +127,15 @@ in
     lf.enable = true;
     linguist-shell = {
       enable = true;
-      speak.command = lib.getExe config.profiles.tts.package;
-      translate = {
+      languages = {
         primary = "english";
         secondary = "ukrainian";
       };
-      widget.autoClose = false;
-      fontSize = 12;
+      speak.command = lib.getExe config.profiles.tts.package;
+      ui = {
+        fontSize = 12;
+        autoClose = false;
+      };
     };
     mako.enable = true;
     menu.enable = true;

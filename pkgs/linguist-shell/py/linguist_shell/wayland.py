@@ -13,9 +13,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .config import CommandSpec
-from .transform import expand_args
-
 _TMUX_STATE_FMT = (
     "#{pane_in_mode}\t#{selection_present}\t#{selection_mode}\t#{history_size}\t"
     "#{selection_start_x}\t#{selection_start_y}\t#{selection_end_x}\t#{selection_end_y}\t"
@@ -105,19 +102,15 @@ def read_primary_selection(wl_paste: str) -> str:
     return res.stdout.replace("\r\n", "\n") if res.returncode == 0 and res.stdout.strip() else ""
 
 
-def paste_into_window(paste_spec: CommandSpec | None, hyprctl: str, address: str) -> None:
+def paste_into_window(hyprctl: str, address: str) -> None:
     time.sleep(0.025)
-    if paste_spec:
-        expanded, _ = expand_args(paste_spec.args, {"address": address})
-        run_quiet([paste_spec.command, *expanded])
-    else:
-        target = json.dumps(f"address:{address}")
-        lua = (
-            f'hl.dispatch(hl.dsp.send_key_state({{ mods = "SHIFT", key = "Insert", state = "down", window = {target} }})); '
-            f'hl.timer(function() hl.dispatch(hl.dsp.send_key_state({{ mods = "SHIFT", key = "Insert", state = "up", window = {target} }})) end, '
-            f'{{ timeout = 50, type = "oneshot" }})'
-        )
-        run_quiet([hyprctl, "eval", lua])
+    target = json.dumps(f"address:{address}")
+    lua = (
+        f'hl.dispatch(hl.dsp.send_key_state({{ mods = "SHIFT", key = "Insert", state = "down", window = {target} }})); '
+        f'hl.timer(function() hl.dispatch(hl.dsp.send_key_state({{ mods = "SHIFT", key = "Insert", state = "up", window = {target} }})) end, '
+        f'{{ timeout = 50, type = "oneshot" }})'
+    )
+    run_quiet([hyprctl, "eval", lua])
 
 
 def _tmux_output(tmux: str, *args: str) -> str | None:

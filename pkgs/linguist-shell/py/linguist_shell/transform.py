@@ -1,16 +1,14 @@
-"""Prompt construction, external command runners, local llm http client, and output cleanup."""
+"""Prompt construction, local llm http client, speech exec, and output cleanup."""
 
 from __future__ import annotations
 
 import json
 import os
 import re
-import subprocess
 import urllib.error
 import urllib.request
-from collections.abc import Mapping
 
-from .config import ActionSpec, AiConfig, AppConfig, CommandSpec
+from .config import AiConfig, SpeakConfig
 
 SYSTEM_PROMPT = (
     "You are a concise language assistant.\n"
@@ -25,54 +23,13 @@ FENCE_CLOSE_RE = re.compile(r"\n```\s*$")
 
 
 class TransformError(RuntimeError):
-    """User-facing error raised when an external tool or model request fails."""
+    """User-facing error raised when a model request fails."""
 
 
-def expand_args(args: tuple[str, ...], variables: Mapping[str, str]) -> tuple[list[str], set[str]]:
-    expanded: list[str] = []
-    used: set[str] = set()
-    for arg in args:
-        for key, val in variables.items():
-            token = f"{{{key}}}"
-            if token in arg:
-                arg = arg.replace(token, val)
-                used.add(key)
-        expanded.append(arg)
-    return expanded, used
-
-
-def run_transform_command(
-    spec: CommandSpec,
-    variables: Mapping[str, str],
-    stdin_fallback: str,
-) -> str:
-    expanded, used = expand_args(spec.args, variables)
-    try:
-        res = subprocess.run(
-            [spec.command, *expanded],
-            input=None if (used & {"text", "prompt"}) else stdin_fallback,
-            capture_output=True,
-            text=True,
-            timeout=60.0,
-            check=False,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise TransformError(f"Command timed out: {spec.command}") from exc
-    except OSError as exc:
-        raise TransformError(f"Failed to execute {spec.command}: {exc}") from exc
-
-    if res.returncode != 0:
-        detail = (res.stderr or res.stdout).strip()
-        raise TransformError(f"{spec.command} exited {res.returncode}: {detail[:140] or 'failed'}")
-    if not res.stdout.strip():
-        raise TransformError(f"{spec.command} returned empty output")
-    return res.stdout
-
-
-def complete_http(cfg: AiConfig, user_prompt: str, model: str) -> str:
+def complete_http(cfg: AiConfig, user_prompt: str) -> str:
     body = json.dumps(
         {
-            "model": model,
+            "model": cfg.model,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
@@ -126,37 +83,15 @@ def clean_output(raw: str, original: str) -> str:
     return f"{text}\n" if original.endswith("\n") and not text.endswith("\n") else text
 
 
-def run_transform(
-    cfg: AppConfig,
-    action: ActionSpec,
-    instruction: str,
-    model: str,
-    selection: str,
-) -> str:
-    user_prompt = (
-        instruction.replace("{{selection}}", selection)
-        if "{{selection}}" in instruction
-        else f"{instruction}\n{OUTPUT_GUARD}\n\n{selection}"
-    )
-    variables = {
-        "text": selection,
-        "instruction": instruction,
-        "prompt": user_prompt,
-        "system": SYSTEM_PROMPT,
-        "language": action.secondary,
-    }
-    if action.runner:
-        raw = run_transform_command(action.runner, variables, stdin_fallback=selection)
-    elif cfg.ai.runner:
-        raw = run_transform_command(cfg.ai.runner, variables, stdin_fallback=user_prompt)
-    else:
-        raw = complete_http(cfg.ai, user_prompt, model)
-    return clean_output(raw, selection)
+def run_transform(cfg: AiConfig, instruction: str, selection: str) -> str:
+    user_prompt = f"{instruction}\n{OUTPUT_GUARD}\n\n{selection}"
+    return clean_output(complete_http(cfg, user_prompt), selection)
 
 
-def exec_speak(spec: CommandSpec, text: str) -> None:
-    expanded, used = expand_args(spec.args, {"text": text})
-    if "text" not in used:
+def exec_speak(spec: SpeakConfig, text: str) -> None:
+    used_text = any("{text}" in arg for arg in spec.args)
+    expanded = [arg.replace("{text}", text) for arg in spec.args]
+    if not used_text:
         fd = os.memfd_create("linguist-shell-stdin")
         os.write(fd, text.encode("utf-8"))
         os.lseek(fd, 0, os.SEEK_SET)
