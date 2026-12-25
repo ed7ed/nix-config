@@ -66,5 +66,15 @@ in
         "text/xml" = [ "neovim.desktop" ];
       };
     };
+
+    profiles.nextcloud-sync = {
+      items = {
+        nvim-bookmarks = {
+          local = "${config.home.homeDirectory}/.local/share/nvim/bookmarks.sqlite.db";
+          remote = "sync/local/share/nvim/bookmarks.sqlite.db";
+          checkCmd = ''count=$(sqlite3 -readonly -batch -list -noheader "$1" "SELECT count(*) FROM node_relationships;") && [ "$count" -gt 0 ]'';
+        };
+      };
+    };
   };
 }

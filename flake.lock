@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797857703,
-        "narHash": "sha256-hmFZNoE5iNGQuKQe3Xq8RPxv6lJTEYcjxR8X3wlhfj0=",
+        "lastModified": 1797868901,
+        "narHash": "sha256-+0caRG8b+oxX9wqqLUc4zhspOdEU6c4cRU+aGKzSMgE=",
         "owner": "ed7ed",
         "repo": "nixos-plymouth-theme",
-        "rev": "7c7a659bc3ef86972672dcbf37d16244d3184e11",
+        "rev": "28964a5871cabf9d66d628115d79f2d1c0247a36",
         "type": "github"
       },
       "original": {
@@ -59,11 +59,11 @@
     },
     "obscure": {
       "locked": {
-        "lastModified": 1798235989,
-        "narHash": "sha256-zBWhsP4/fDNLdOr+YF5LmUNV3j9qOsllXJZQeaFcaqk=",
+        "lastModified": 1798238505,
+        "narHash": "sha256-mZ1MRq7OBAd5FSLlmShQ+hDTsHq6iHXuOqx6TLQ6F+Y=",
         "ref": "refs/heads/main",
-        "rev": "15aaa2159cd5c51658dcedfcbbfd77b9ffca4431",
-        "revCount": 21,
+        "rev": "b709898241102888eb58e289325cae0a636337b8",
+        "revCount": 22,
         "type": "git",
         "url": "ssh://git@github.com/ed7ed/obscure.git"
       },
