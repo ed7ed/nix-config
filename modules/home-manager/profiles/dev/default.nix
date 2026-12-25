@@ -103,6 +103,7 @@ in
         shfmt # shell files formatter
         skaffold
         sops
+        sqlite
         ssh-to-age
         stylelint
         stylua

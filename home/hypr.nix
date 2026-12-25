@@ -141,6 +141,7 @@ in
     menu.enable = true;
     mimetypes.enable = true;
     neovim.enable = true;
+    nextcloud-sync.enable = true; # managed by obscure
     recorder.enable = true;
     screen-temperature.enable = true;
     screenshot.enable = true;
