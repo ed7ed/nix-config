@@ -43,8 +43,6 @@ in
     xdg.stateFile."nvim/theme.lua".text = config.theme.neovim;
 
     xdg.mimeApps = {
-      enable = true;
-
       defaultApplications = {
         "application/json" = [ "neovim.desktop" ];
         "application/x-shellscript" = [ "neovim.desktop" ];

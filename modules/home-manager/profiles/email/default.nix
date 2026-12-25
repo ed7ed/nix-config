@@ -11,7 +11,6 @@ in
 
   config = lib.mkIf cfg.enable {
     xdg.mimeApps = {
-      enable = true;
       defaultApplications = {
         "x-scheme-handler/mailto" = [ "thunderbird.desktop" ];
         "x-scheme-handler/net.thunderbird" = [ "thunderbird.desktop" ];
