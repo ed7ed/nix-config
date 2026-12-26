@@ -30,7 +30,7 @@ ShellRoot {
         Component.onCompleted: {
             panel.shown = true;
             if (backend.isInputting) {
-                Qt.callLater(function() { textInputEditor.activate(""); });
+                Qt.callLater(function() { textInputEditor.activate(backend.sourceText); });
             } else {
                 card.forceActiveFocus();
                 if (backend.initialMode === "speak") backend.openSpeak(backend.sourceText);
@@ -59,6 +59,7 @@ ShellRoot {
                 "retry":           function() { backend.runQuery("", "", ""); },
                 "check":           textInputEditor.submitCurrent,
                 "input-translate": textInputEditor.submitTranslate,
+                "input-speak":     textInputEditor.submitSpeak,
                 "newline":         textInputEditor.insertNewline,
                 "quit":            backend.quit
             };
@@ -210,6 +211,7 @@ ShellRoot {
                     id: textInputEditor
                     visible: backend.isInputting
                     allowTranslateShortcut: backend.canTranslate && backend.initialMode !== "translate"
+                    allowSpeakShortcut: backend.canSpeakInput
                     placeholderText: "Type or paste text..."
                     minBoxHeight: 88
                     maxBoxHeight: 240
@@ -219,6 +221,7 @@ ShellRoot {
                         else backend.runQuery("", "", enteredText);
                     }
                     onTranslateSubmitted: function(enteredText) { backend.runQuery("translate", "", enteredText); }
+                    onSpeakSubmitted: function(enteredText) { backend.speakInput(enteredText); }
                     onCancelled: backend.quit()
                 }
 

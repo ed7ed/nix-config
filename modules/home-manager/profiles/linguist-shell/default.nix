@@ -30,6 +30,7 @@ let
 
       primaryLanguage = cfg.languages.primary;
       secondaryLanguage = cfg.languages.secondary;
+      inherit (cfg.languages) envelop;
 
       speakCommand = cfg.speak.command;
       speakArgs = cfg.speak.args;
@@ -63,6 +64,7 @@ in
     languages = {
       primary = mkOpt lib.types.str "english" "Primary language (used for check, speak, and translate).";
       secondary = mkNullOpt lib.types.str "Secondary language enabling `<primary> <-> <secondary>` translation.";
+      envelop = mkOpt lib.types.bool true "Pre-fill `translate --from` input with the current selection when present.";
     };
 
     ai = {

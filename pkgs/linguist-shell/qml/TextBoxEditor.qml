@@ -12,9 +12,11 @@ Column {
     property real minBoxHeight: 52
     property real maxBoxHeight: 140
     property bool allowTranslateShortcut: false
+    property bool allowSpeakShortcut: false
 
     signal submitted(string content)
     signal translateSubmitted(string content)
+    signal speakSubmitted(string content)
     signal cancelled()
 
     spacing: 8
@@ -28,6 +30,7 @@ Column {
     function insertNewline() { input.insert(input.cursorPosition, "\n"); }
     function submitCurrent() { if (input.text.trim()) root.submitted(input.text); }
     function submitTranslate() { if (input.text.trim()) root.translateSubmitted(input.text); }
+    function submitSpeak() { root.speakSubmitted(input.text); }
 
     Item {
         visible: root.headerText.length > 0
@@ -120,6 +123,13 @@ Column {
                             && (event.key === Qt.Key_T || event.nativeScanCode === 28)) {
                         event.accepted = true;
                         root.submitTranslate();
+                        return;
+                    }
+                    if (root.allowSpeakShortcut
+                            && (event.modifiers & Qt.ControlModifier)
+                            && (event.key === Qt.Key_S || event.nativeScanCode === 39)) {
+                        event.accepted = true;
+                        root.submitSpeak();
                         return;
                     }
                     const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;

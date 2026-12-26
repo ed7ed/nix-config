@@ -11,6 +11,7 @@
   # Primary language (used for check, speak, and translate) and optional secondary language.
   primaryLanguage ? "english",
   secondaryLanguage ? null,
+  envelop ? true,
 
   # Local openai-compatible endpoint settings.
   aiEndpoint ? "http://127.0.0.1:11434/v1/chat/completions",
@@ -80,6 +81,7 @@ let
     languages = {
       primary = primaryLanguage;
       secondary = secondaryLanguage;
+      inherit envelop;
     };
     ai = {
       endpoint = aiEndpoint;

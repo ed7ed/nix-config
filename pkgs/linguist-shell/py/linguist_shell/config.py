@@ -12,6 +12,7 @@ from pathlib import Path
 class LanguageConfig:
     primary: str
     secondary: str | None
+    envelop: bool = True
 
 
 @dataclass(frozen=True)

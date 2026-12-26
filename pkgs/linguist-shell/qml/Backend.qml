@@ -14,17 +14,18 @@ Item {
 
     readonly property string initialMode: init.mode
     readonly property bool canTranslate: "translate" in init.modes
-    readonly property bool canPaste: init.canPaste
+    property bool canPaste: init.canPaste
 
     // States: "input" | "loading" | "preview" | "editing" | "unchanged" | "speak" | "error"
-    property string uiState: !init.text ? "input" : initialMode === "speak" ? "speak" : "loading"
+    property string uiState: (!init.text || init.startInInput) ? "input" : initialMode === "speak" ? "speak" : "loading"
     property string previousState: "preview"
     property string activeMode: initialMode === "translate" ? "translate" : "check"
     readonly property bool isCheck: activeMode === "check"
     readonly property bool isSpeaking: speakProcess.running
     readonly property bool canSpeak: init.modes[activeMode].canSpeak
+    readonly property bool canSpeakInput: Boolean(init.modes[activeMode].canSpeakInput)
     readonly property bool canReset: init.canReset && activeMode === "translate"
-    readonly property bool isBuffering: isSpeaking && !speechReady && canSpeak
+    readonly property bool isBuffering: isSpeaking && !speechReady && (canSpeak || (isInputting && canSpeakInput))
     readonly property bool isInputting: uiState === "input"
     readonly property bool isEditing: uiState === "editing"
     readonly property bool isTextFocused: isInputting || isEditing
@@ -111,6 +112,7 @@ Item {
     function runQuery(targetMode, customPrompt, customText) {
         autoCloseTimer.stop();
         if (customText) {
+            speakProcess.running = false;
             root.sourceText = customText;
             root.checkedText = "";
             root.queryCache = ({});
@@ -180,17 +182,27 @@ Item {
         root.runQuery(root.isCheck ? "translate" : "check", "", "");
     }
 
-    function speak() {
-        if (!root.canSpeak) return;
+    function toggleSpeakProcess(text) {
         autoCloseTimer.stop();
         if (speakProcess.running) {
             speakProcess.running = false;
             return;
         }
+        if (!text.trim()) return;
         root.speechReady = false;
         root.highlightRange = null;
-        speakProcess.command = [root.workerBin, "_worker", "speak", "--text=" + root.replacementText];
+        speakProcess.command = [root.workerBin, "_worker", "speak", "--text=" + text];
         speakProcess.running = true;
+    }
+
+    function speak() {
+        if (!root.canSpeak) return;
+        root.toggleSpeakProcess(root.replacementText);
+    }
+
+    function speakInput(text) {
+        if (!root.canSpeakInput) return;
+        root.toggleSpeakProcess(text);
     }
 
     function startEditing() {
@@ -212,6 +224,7 @@ Item {
         queryProcess.running = false;
         speakProcess.running = false;
         root.activeMode = "translate";
+        root.canPaste = false;
         root.sourceText = "";
         root.checkedText = "";
         root.replacementText = "";
@@ -275,7 +288,7 @@ Item {
             onRead: function(line) {
                 if (!line) return;
                 root.speechReady = true;
-                if (!root.init.follow) return;
+                if (!root.init.follow || root.isInputting) return;
                 const ev = JSON.parse(line);
                 root.highlightRange = ev;
                 root.ensureDiffRowVisible(root.replacementText.slice(0, ev.start).split("\n").length - 1);

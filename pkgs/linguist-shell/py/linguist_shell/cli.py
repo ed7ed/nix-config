@@ -65,7 +65,9 @@ def resolve_translate_direction(cfg: AppConfig, from_lang: str) -> tuple[str, st
     raise ValueError(f"Unknown language '{from_lang}' (expected '{primary}' or '{secondary}')")
 
 
-def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, from_lang: str | None) -> int:
+def cmd_trigger(
+    cfg: AppConfig, mode: str, follow: bool, from_lang: str | None, envelop: bool
+) -> int:
     primary = cfg.languages.primary
     secondary = cfg.languages.secondary
     if mode == "translate" and not secondary:
@@ -96,9 +98,10 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, from_lang: str | None) 
         if src_dst:
             src, dst = src_dst
             modes["translate"] = {
-                "title": f"Translate ({src} -> {dst})",
+                "title": "Translate",
                 "prompt": translate_prompt(src, dst),
                 "canSpeak": cfg.speak is not None and dst == primary,
+                "canSpeakInput": cfg.speak is not None and src == primary,
             }
         else:
             modes["translate"] = {
@@ -108,7 +111,8 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, from_lang: str | None) 
             }
 
     address, tmux_sel, text = "", None, ""
-    if not src_dst and (focused := get_focused_window_info(cfg.tools.hyprctl))[0]:
+    should_capture = not src_dst or envelop
+    if should_capture and (focused := get_focused_window_info(cfg.tools.hyprctl))[0]:
         address, window_pid = focused
         tmux_sel = read_tmux_selection(cfg.tools.tmux, window_pid) if window_pid else None
         text = tmux_sel.text if tmux_sel else read_primary_selection(cfg.tools.wl_paste)
@@ -122,6 +126,7 @@ def cmd_trigger(cfg: AppConfig, mode: str, follow: bool, from_lang: str | None) 
         "mode": mode,
         "follow": follow,
         "text": text,
+        "startInInput": src_dst is not None,
         "canPaste": can_paste,
         "canReset": src_dst is not None,
         "speakTitle": f"{primary.capitalize()} speech",
@@ -202,7 +207,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--from",
         dest="from_lang",
         metavar="LANG",
-        help="Open empty input and translate from LANG into the other configured language",
+        help="Open input and translate from LANG into the other configured language",
+    )
+    tr.add_argument(
+        "--envelop",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Pre-fill --from input with the current selection when present",
     )
     return parser
 
@@ -247,10 +258,18 @@ def main(argv: list[str] | None = None) -> int:
     if raw_argv[:1] == ["_worker"]:
         return run_worker(raw_argv[1:])
 
-    args = build_parser().parse_args(raw_argv)
-    cfg = AppConfig.load()
+    parser = build_parser()
+    args = parser.parse_args(raw_argv)
     mode = args.command or "check"
     from_lang = args.from_lang if mode == "translate" else None
+    if mode == "translate" and args.envelop is not None and not from_lang:
+        parser.error("--envelop/--no-envelop requires --from")
+    cfg = AppConfig.load()
     default_follow = cfg.speak.follow if cfg.speak else False
     follow = args.follow if mode == "speak" and args.follow is not None else default_follow
-    return cmd_trigger(cfg, mode, follow, from_lang)
+    envelop = (
+        args.envelop
+        if mode == "translate" and args.envelop is not None
+        else cfg.languages.envelop
+    )
+    return cmd_trigger(cfg, mode, follow, from_lang, envelop)

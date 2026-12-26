@@ -45,6 +45,9 @@ Item {
         if (root.backend.canTranslate && mode !== "translate") {
             list.push(hint("input-translate", "ctrl+t", " translate"));
         }
+        if (root.backend.canSpeakInput) {
+            list.push(hint("input-speak", "ctrl+s", root.backend.isSpeaking ? " stop" : " speak"));
+        }
         list.push(hint("newline", "shift+enter", " line"), hint("quit", "esc", " quit"));
         return list;
     }
