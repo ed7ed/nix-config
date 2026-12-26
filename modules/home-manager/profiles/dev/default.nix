@@ -46,6 +46,7 @@ in
         dev-tools # see dev-tools/default.nix
         dive # visualize docker container
         docker-compose
+        entr # watch for file changes (e.g., echo my_script.exs | entr -c elixir my_script.exs)
         erun # elixir script interface
         fennel-ls
         figlet # generate art-ascii from text
