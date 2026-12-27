@@ -13,6 +13,8 @@ Column {
     property real maxBoxHeight: 140
     property bool allowTranslateShortcut: false
     property bool allowSpeakShortcut: false
+    property var highlightRange: null
+    property int savedCursor: -1
 
     signal submitted(string content)
     signal translateSubmitted(string content)
@@ -22,9 +24,23 @@ Column {
     spacing: 8
 
     function activate(initialText) {
+        savedCursor = -1;
         input.text = initialText;
         input.forceActiveFocus();
         input.cursorPosition = input.length;
+    }
+
+    onHighlightRangeChanged: {
+        if (highlightRange) {
+            if (savedCursor < 0) savedCursor = input.cursorPosition;
+            const start = Math.max(0, Math.min(input.length, highlightRange.start));
+            const end = Math.max(start, Math.min(input.length, highlightRange.end));
+            input.select(start, end);
+        } else if (savedCursor >= 0) {
+            input.deselect();
+            input.cursorPosition = Math.min(savedCursor, input.length);
+            savedCursor = -1;
+        }
     }
 
     function insertNewline() { input.insert(input.cursorPosition, "\n"); }
@@ -103,6 +119,7 @@ Column {
                 width: editFlick.width
                 height: Math.max(editFlick.height, paintedHeight)
                 wrapMode: TextEdit.Wrap
+                readOnly: root.highlightRange !== null
                 selectByMouse: true
                 font.family: Local.Theme.fontFamily
                 font.pixelSize: Local.Theme.fontSize

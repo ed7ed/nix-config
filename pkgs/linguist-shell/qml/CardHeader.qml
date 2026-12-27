@@ -77,8 +77,8 @@ Item {
         }
 
         Text {
-            visible: !root.backend.isInputting
-                && (root.backend.isBuffering || (root.backend.isCheck && root.backend.hasPreviewRows && !root.backend.isSpeakMode))
+            visible: root.backend.isBuffering
+                || (!root.backend.isInputting && root.backend.isCheck && root.backend.hasPreviewRows && !root.backend.isSpeakMode)
             anchors.verticalCenter: parent.verticalCenter
             text: root.backend.isBuffering
                 ? "· buffering..."

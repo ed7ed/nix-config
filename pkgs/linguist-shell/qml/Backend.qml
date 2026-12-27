@@ -288,10 +288,12 @@ Item {
             onRead: function(line) {
                 if (!line) return;
                 root.speechReady = true;
-                if (!root.init.follow || root.isInputting) return;
+                if (!root.init.follow) return;
                 const ev = JSON.parse(line);
                 root.highlightRange = ev;
-                root.ensureDiffRowVisible(root.replacementText.slice(0, ev.start).split("\n").length - 1);
+                if (!root.isInputting) {
+                    root.ensureDiffRowVisible(root.replacementText.slice(0, ev.start).split("\n").length - 1);
+                }
             }
         }
 

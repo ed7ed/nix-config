@@ -212,6 +212,7 @@ ShellRoot {
                     visible: backend.isInputting
                     allowTranslateShortcut: backend.canTranslate && backend.initialMode !== "translate"
                     allowSpeakShortcut: backend.canSpeakInput
+                    highlightRange: backend.isInputting && backend.isSpeaking && backend.canSpeakInput ? backend.highlightRange : null
                     placeholderText: "Type or paste text..."
                     minBoxHeight: 88
                     maxBoxHeight: 240
