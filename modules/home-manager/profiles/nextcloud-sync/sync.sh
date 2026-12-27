@@ -36,9 +36,31 @@ any_exists() {
   return 1
 }
 
+conflict_entry() {
+  stat -c '%i:%y:%s %n' "$1"
+}
+
+conflict_snapshot() {
+  local path="$1" f
+  for f in "${path}".conflict*; do
+    [ -e "$f" ] || continue
+    conflict_entry "$f"
+  done
+}
+
+has_new_conflict() {
+  local path="$1" before="$2" f entry
+  for f in "${path}".conflict*; do
+    [ -e "$f" ] || continue
+    entry="$(conflict_entry "$f")"
+    [[ $'\n'"$before"$'\n' == *$'\n'"$entry"$'\n'* ]] || return 0
+  done
+  return 1
+}
+
 sync_item() {
   local name="$1" src="$2" dst="$3" file="$4" hash="$5" check_cmd="$6"
-  local workdir="${BISYNC_WORKDIR}/${name}-${hash}" path="" extra=() mode
+  local workdir="${BISYNC_WORKDIR}/${name}-${hash}" path="" extra=() mode before_conflicts=""
 
   mkdir -p "$src" "$workdir" "${BACKUP_LOCAL}/${name}"
 
@@ -64,6 +86,10 @@ sync_item() {
     extra+=(--resync --resync-mode "$mode")
   fi
 
+  if [ -n "$path" ]; then
+    before_conflicts="$(conflict_snapshot "$path")"
+  fi
+
   if ! rclone bisync "$src" "$dst" \
     --workdir "$workdir" \
     "${extra[@]}" \
@@ -78,7 +104,7 @@ sync_item() {
     return 1
   fi
 
-  if [ -n "$path" ] && any_exists "${path}".conflict*; then
+  if [ -n "$path" ] && has_new_conflict "$path" "$before_conflicts"; then
     notify-send -u critical "Nextcloud sync conflict (${name})" "Review ${path}.conflict*"
   fi
 }
