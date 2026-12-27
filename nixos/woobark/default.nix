@@ -6,6 +6,13 @@
     scale = 1.6;
   };
 
+  profiles = {
+    ollama = {
+      enable = true;
+      offline = false;
+    };
+  };
+
   hardware.graphics = {
     enable = true;
     package = pkgs.mesa;
