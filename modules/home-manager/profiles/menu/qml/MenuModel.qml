@@ -12,7 +12,7 @@ QtObject {
         { id: "system", parent: "", submenu: true, icon: "", label: "System", desc: "About, lock, power" },
         { id: "help", parent: "", submenu: true, icon: "󰋖", label: "Help", desc: "Keybindings and shortcuts" },
 
-        { id: "network.wifi", parent: "network", icon: "󰖩", label: "Wi-Fi", argv: ["wm-launch-wifi"] },
+        { id: "network.wifi", parent: "network", icon: "󰖩", label: "Wi-Fi", searchText: "wifi", argv: ["wm-launch-wifi"] },
         { id: "network.bluetooth", parent: "network", icon: "󰂯", label: "Bluetooth", argv: ["wm-launch-bluetooth"] },
 
         { id: "dev.lazydocker", parent: "dev", icon: "", label: "lazydocker", argv: ["wm-launch-tui", "lazydocker"] },
@@ -65,24 +65,22 @@ QtObject {
         return ""
     }
 
-    function fuzzyScore(query, text) {
-        const q = query.toLowerCase()
-        const t = String(text || "").toLowerCase()
-        if (!q) return 1
-        if (!t) return -1
+    function matchScore(query, row) {
+        const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
+        const label = String(row.label || "").toLowerCase()
+        const extra = String(row.searchText || row.desc || "").toLowerCase()
+        let total = 0
 
-        const exactPos = t.indexOf(q)
-        if (exactPos === 0) return 1000 - t.length
-
-        let qi = 0, streak = 0
-        let score = exactPos > 0 ? 200 - exactPos : 0
-        for (let ti = 0; ti < t.length && qi < q.length; ti++) {
-            if (t[ti] !== q[qi]) { streak = 0; continue }
-            streak++
-            score += 10 + (ti === 0 || /[\s._\-\/]/.test(t[ti - 1]) ? 25 : 0) + streak * 5
-            qi++
+        for (let i = 0; i < tokens.length; i++) {
+            const t = tokens[i]
+            const lp = label.indexOf(t)
+            const ep = extra.indexOf(t)
+            if (lp === 0) total += 1000 - label.length * 0.1
+            else if (lp > 0) total += 700 - lp
+            else if (ep >= 0) total += 400 - ep * 0.1
+            else return -1
         }
-        return qi === q.length ? score - t.length * 0.1 : -1
+        return tokens.length > 0 ? total / tokens.length : 1
     }
 
     function filterAndSort(query, rows) {
@@ -90,11 +88,21 @@ QtObject {
         const out = []
         for (let i = 0; i < rows.length; i++) {
             const r = rows[i]
-            const s = Math.max(fuzzyScore(query, r.label), fuzzyScore(query, r.searchText || r.desc) - 40)
+            const s = matchScore(query, r)
             if (s >= 0) out.push({ row: r, score: s + (r.boost || 0) })
         }
         out.sort(function(a, b) { return b.score - a.score })
         return out.map(function(e) { return e.row })
+    }
+
+    function googleSearchRow(query) {
+        return {
+            id: "websearch.google",
+            icon: "",
+            label: "Search Google for \"" + query + "\"",
+            desc: "Open in browser",
+            argv: ["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(query)]
+        }
     }
 
     function staticChildren(route) {
@@ -106,7 +114,8 @@ QtObject {
         if (route === "") {
             if (!q) return staticChildren("")
             const boosted = items.map(function(item) { return Object.assign({ boost: 120 }, item) })
-            return filterAndSort(q, boosted.concat(data.apps, data.bookmarks, data.vpn))
+            const results = filterAndSort(q, boosted.concat(data.apps, data.bookmarks, data.vpn))
+            return results.length > 0 ? results : [googleSearchRow(q)]
         }
         return filterAndSort(q, data[route] || staticChildren(route))
     }

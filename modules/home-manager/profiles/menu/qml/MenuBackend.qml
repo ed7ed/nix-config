@@ -48,7 +48,12 @@ QtObject {
             parse: function(line) {
                 const tab = line.indexOf("\t")
                 const clipId = line.slice(0, tab)
-                return { id: "clipboard." + clipId, icon: "󰅇", label: line.slice(tab + 1), argv: ["bash", "-c", "cliphist decode \"$1\" | wl-copy", "_", clipId] }
+                const label = line.slice(tab + 1)
+                const isBinary = /^\[\[ binary data .* \]\]$/.test(label)
+                const copyCmd = isBinary
+                    ? "cliphist decode \"$1\" | wl-copy"
+                    : "cliphist decode \"$1\" | wl-copy --type text/plain"
+                return { id: "clipboard." + clipId, icon: "󰅇", label: label, argv: ["bash", "-c", copyCmd, "_", clipId] }
             }
         },
         keybindings: {
