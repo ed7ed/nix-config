@@ -72,6 +72,12 @@ in
           remote = "sync/local/share/nvim/bookmarks.sqlite.db";
           checkCmd = ''count=$(sqlite3 -readonly -batch -list -noheader "$1" "SELECT count(*) FROM node_relationships;") && [ "$count" -gt 0 ]'';
         };
+
+        nvim-spell = {
+          local = "${config.home.homeDirectory}/.local/share/nvim/site/spell";
+          remote = "sync/local/share/nvim/site/spell";
+          dir = true;
+        };
       };
     };
   };
